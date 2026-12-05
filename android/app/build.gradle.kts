@@ -11,11 +11,26 @@ android {
         applicationId = "app.mrai.ghost"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
+    }
+
+    // v1.0.0 shipped with v1 signing OFF (AGP default for the debug key),
+    // and Mrai's A06 rejected it as "package appears to be invalid".
+    // v1.0.1 signs with v1 + v2 + v3 all enabled, and zipalign on.
+    signingConfigs {
+        getByName("debug") {
+            v1SigningEnabled = true
+            v2SigningEnabled = true
+            v3SigningEnabled = true
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+            isZipAlignEnabled = true
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

@@ -1,4 +1,4 @@
-# Proj Ghost v1.0.0
+# Proj Ghost v1.0.1
 
 WhatsApp ban checker for Android, in the Ghost theme from Mrai's screenshots.
 A checker, not a ban tool — it only reports what the checker API returns.
@@ -99,8 +99,8 @@ Rejected — Permanent Ban / In Review / No Appeal Opened / Active / Unknown.
   (`android/app/src/main/assets/ghost/index.html`, inline CSS/JS), loaded
   from `file:///android_asset/ghost/index.html` — it works offline.
   Only the checker call goes out, over HTTPS. No cleartext traffic.
-- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.0`,
-  versionCode `1`, minSdk 24, targetSdk 35.
+- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.1`,
+  versionCode `2`, minSdk 24, targetSdk 35.
 - In-app updater: checks the latest GitHub release on launch (silent
   unless an update exists), one-tap Update downloads the APK and opens the
   installer. `build-apk.yml` publishes a release (`vX.Y.Z`, asset
@@ -168,3 +168,21 @@ record the certificate fingerprint here.
 - This v1.0.0 is a **debug** build — the GitHub runner signs it with a
   throwaway debug key, so a later release build will NOT install over it
   (uninstall first). The one-stable-key decision stays open for v1.0.1.
+
+## APK — v1.0.1 (debug, install fix)
+
+- **Why:** v1.0.0 downloaded fine on Mrai's A06 but the installer said
+  "App not installed as package appears to be invalid". The v1.0.0 APK
+  verified clean on this VM (`apksigner verify` exit 0, v2 TRUE) but had
+  **v1 signing FALSE** (AGP default for the debug key). v1.0.1 enables
+  full signing — v1 + v2 + v3 — on the debug signing config, zipalign on,
+  and the workflow now fails the build unless `apksigner verify` shows
+  v1+v2 true and zipalign checks out. No UI, checker or customisation
+  change in this release.
+- File: `~/workspace/your_files/Ghost-1.0.1.apk` — size + SHA-256 to be
+  recorded here once the Actions build lands (see below).
+- Certificate (debug, GitHub runner key): SHA-256 to be recorded here.
+- Install on the A06: open the APK with **Universal Installer**
+  (orange icon, `app.pwhs.universalinstaller`) — the stock Package
+  Installer does not appear in "Open with" on his phone (known quirk,
+  18 Nov 2026).
