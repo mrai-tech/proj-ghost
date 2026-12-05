@@ -76,3 +76,71 @@ errors.**
    key is saved…").
 
 Screenshots: `docs/ui-check/ghost-v4-1-home.png` … `ghost-v4-6-result-nokey.png`.
+
+
+## Re-check v1.0.4 — Baron primary + exact theme (5 Dec 2026 ~23:00 WAT)
+
+Headless Chromium (`/opt/meta-chromium/chrome`, launched with the Hatch
+WebGL domain-policy flags from `/var/lib/hatch-browser/.../webgl-allowed-domains.txt`
+— without them Chrome refuses to start: "Hatch WebGL domain policy is required
+for browser startup"), 390×844, GhostBridge mocked (getDefaultKey →
+TESTDEFAULTKEY, getDefaultBaronKey → TESTBARONKEY, getVersion → 1.0.4),
+fetch stubbed. **31/31 checks passed, zero console/page errors.**
+
+1. Home: key-state line mentions Baron; no Settings/History buttons on the
+   bare home; input has no COUNTRY/NUMBER labels; fits 390×844 no scroll;
+   card bg transparent; body bg #060614; cardtitle 11px; header 11px;
+   logo SVG is a diamond spiral (no circle path).
+2. Logo menu opens; Settings shows the Baron key field + Save/Clear;
+   saving a Baron key stores it; Clear sets the opt-out; Back works.
+3. Custom cc round-trip still good: save 234 → home cc 234.
+4. Full flow `+62 857 047 1234` → confirm (big number 18px, question
+   14px) → Yes → stubbed Baron banned reply `{banned:true,
+   ban_type:'perma_ban', violation:'Not allowed to use WhatsApp',
+   category:'unknown', appeal:'Available', eu:'No',
+   banned_at:'2026-11-27T23:43:00Z', appeal_filed:'2026-11-28T09:58:00Z'}`
+   + appeal-status stub → verdict Banned, source "Baron BanCheck Panel",
+   ban type perma_ban, violation shown, appeal status merged, fetch
+   really called `POST https://baron0.com/api/v2/check` with
+   `Authorization: Bearer <test key>` and `{"number":"+628570471234"}`,
+   and `GET /api/v2/appeal-status?phone=...` was called.
+5. Fallback: Baron 401 → Malvryx SERVICE_ERROR → Unknown, note mentions
+   the Baron fallthrough, Malvryx called with `X-API-Key`.
+   (Fix found by this run: the Baron fallthrough note was previously
+   lost on the Malvryx SERVICE_ERROR path — now carried through.)
+
+Theme — the 9 points from Mrai's "make it exactly as seen", each
+verified against his original screenshots (`1000115258_7_p075.jpg`,
+`1000115259_9_2etw.jpg`, 1080×1920), renders shot at 390×844 with
+deviceScaleFactor 2.77 so one CSS px = 2.77 device px, exactly like
+his phone:
+
+1. **Background base:** flat #060614 — matches (was #241B2D gradient).
+2. **Halftone dots:** bright white, ~5px CSS spacing, big soft blobs
+   (dense top band, large lower-middle blob, near-empty middle) — matches.
+   (First pass: dots were a uniform mesh at scale 1; the 1080 renders
+   must be shot at deviceScaleFactor 2.77, not scale 1, or the dots
+   read 2.77× too dense.)
+3. **Scanlines:** 1px every 4px, rgba(232,225,255,.14), whole screen — matches.
+4. **Cards:** fully transparent, no fill/shadow; dots/scanlines continue
+   through every card — matches. Top card now 335px max-width (~86% of
+   viewport, as in the originals).
+5. **Logo:** diamond spiral, thick white, no circle/round ring — matches
+   in shape/proportion. (First pass: 8-unit ring steps with stroke 7
+   merged into a solid diamond; fixed to 12-unit steps, stroke 6 —
+   turns are visibly separate now. The original's spiral is slightly
+   rougher/hand-drawn; ours is clean geometric.)
+6. **Input card:** no COUNTRY/NUMBER labels, narrow (~60%), tucks under
+   the top card — matches.
+7. **Top card title:** PROJ GHOST BOT 11px, .30em spacing; CLOSE/NEXT
+   19px — matches.
+8. **Confirm/result text:** big number 18px, question/verdict 14px,
+   line-height 1.5 — matches.
+9. **BAN BY MRAI header:** 11px, .30em spacing, clear air above the top
+   card (first pass it sat on the card's top border; margin fixed) — kept
+   as his custom header, not in the originals.
+
+Side-by-side comparisons: `docs/ui-check/ghost-v5-compare-input.png`,
+`ghost-v5-compare-confirm.png`, `ghost-v5-compare-result.png`.
+Single-screen renders: `docs/ui-check/ghost-v5-1-home.png` …
+`ghost-v5-9-result-1080.png` (1080 files are 1080×2338 at DSF 2.77).

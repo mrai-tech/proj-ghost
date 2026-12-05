@@ -6,14 +6,16 @@
 <title>Proj Ghost</title>
 <style>
   /* ============================================================
-     PROJ GHOST — exact theme from Mrai's screenshots
-     Background: near-black deep purple #060113 -> #241B2D / #2D2434
-     White halftone dot texture fading in/out + thin scanlines.
-     White spiral logo. Thin-white-border rounded cards (~28px).
+     PROJ GHOST — exact theme from Mrai's screenshots (v1.0.4)
+     Background: near-black blue-purple #060614 flat, only a very
+     subtle deep-purple glow. Bright white halftone dots in two big
+     soft cloud blobs (top band + lower-middle), thin scanlines
+     across the whole screen. Cards fully TRANSPARENT — dots and
+     scanlines continue straight through them. Diamond spiral logo.
      Serif caps buttons, monospace body for numbers / results.
      ============================================================ */
   :root{
-    --bg0:#060113; --bg1:#12001f; --bg2:#241b2d; --bg3:#2d2434;
+    --bg0:#060614; --bg1:#0a0616; --bg2:#14081f;
     --ink:#f4f1fa; --ink-dim:#cfc8de; --line:rgba(255,255,255,.92);
     --line-soft:rgba(255,255,255,.45);
     --card:rgba(8,1,22,.58);
@@ -23,32 +25,46 @@
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;min-height:100%;}
   body{
-    background:
-      radial-gradient(120% 55% at 50% 0%, rgba(45,36,52,.85) 0%, rgba(18,0,31,.55) 42%, rgba(6,1,19,0) 78%),
-      radial-gradient(90% 40% at 50% 100%, rgba(36,27,45,.7) 0%, rgba(6,1,19,0) 70%),
-      linear-gradient(180deg,var(--bg2) 0%, var(--bg1) 34%, var(--bg0) 62%, #0a0216 100%);
+    background-color:var(--bg0);
+    background-image:
+      radial-gradient(110% 34% at 50% 0%, rgba(20,8,31,.55) 0%, rgba(6,6,20,0) 70%),
+      radial-gradient(90% 30% at 50% 100%, rgba(20,8,31,.40) 0%, rgba(6,6,20,0) 70%),
+      radial-gradient(rgba(255,255,255,.035) .9px, transparent 1.3px);
+    background-size:auto, auto, 5px 5px;
     color:var(--ink);
     font-family:var(--serif);
     min-height:100vh;
     overflow-x:hidden;
   }
-  /* Halftone dots — two dot fields, fading in/out like the screenshot. */
+  /* Halftone dots — bright white, dense, in big soft cloud-like blobs:
+     a top band (y ~0-26% of the screen) and a large lower-middle blob
+     (y ~65-86%). Dots fade smoothly to nothing at the blob edges.
+     Spacing ~5px, dot ~2px at 390 CSS px (= ~13px / ~5px at 1080w). */
   body::before{
     content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
     background-image:
-      radial-gradient(rgba(255,255,255,.34) 1.1px, transparent 1.6px),
-      radial-gradient(rgba(255,255,255,.20) 1px, transparent 1.5px);
-    background-size:13px 13px, 9px 17px;
-    background-position:0 0, 5px 8px;
-    -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 30%, transparent 46%, #000 58%, #000 78%, transparent 96%);
-            mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 30%, transparent 46%, #000 58%, #000 78%, transparent 96%);
-    opacity:.85;
+      radial-gradient(rgba(255,255,255,.90) .8px, rgba(255,255,255,.45) 1.1px, transparent 1.5px),
+      radial-gradient(rgba(255,255,255,.55) .7px, transparent 1.3px);
+    background-size:5px 5px, 9px 9px;
+    background-position:0 0, 4px 5px;
+    -webkit-mask-image:radial-gradient(ellipse 98% 34% at 50% 2%, #000 18%, transparent 68%);
+            mask-image:radial-gradient(ellipse 98% 34% at 50% 2%, #000 18%, transparent 68%);
   }
-  /* Thin horizontal scanlines. */
+  /* Second halftone blob, lower-middle of the screen. */
+  .dots2{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      radial-gradient(rgba(255,255,255,.90) .8px, rgba(255,255,255,.45) 1.1px, transparent 1.5px),
+      radial-gradient(rgba(255,255,255,.55) .7px, transparent 1.3px);
+    background-size:5px 5px, 9px 9px;
+    background-position:2px 3px, 6px 1px;
+    -webkit-mask-image:radial-gradient(ellipse 92% 28% at 50% 76%, #000 22%, transparent 68%);
+            mask-image:radial-gradient(ellipse 92% 28% at 50% 76%, #000 22%, transparent 68%);
+  }
+  /* Thin horizontal scanlines across the whole screen, ~1px every 4px. */
   body::after{
     content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
-    background:repeating-linear-gradient(180deg, rgba(255,255,255,.05) 0 1px, transparent 1px 7px);
-    opacity:.7;
+    background:repeating-linear-gradient(180deg, rgba(232,225,255,.14) 0 1px, transparent 1px 4px);
   }
   #app{position:relative; z-index:1; max-width:440px; margin:0 auto; padding:16px 14px 28px;}
 
@@ -62,12 +78,17 @@
 
   /* ---- cards ---- */
   .card{
-    border:2px solid var(--line); border-radius:20px;
-    background:var(--card);
-    box-shadow:0 0 0 1px rgba(0,0,0,.4), inset 0 0 20px rgba(0,0,0,.35);
+    border:2px solid var(--line); border-radius:18px;
+    background:transparent; /* screenshots: dots + scanlines show THROUGH the cards */
     overflow:hidden; margin:0 auto 16px;
   }
   .card.narrow{max-width:420px;}
+  /* Top card (CLOSE/NEXT + title): ~86% of viewport in the screenshots. */
+  .card.topcard{max-width:335px;}
+  /* Confirm / result card: larger radius, ~25px at 390 CSS px. */
+  #screen-confirm .card, #screen-result .card{border-radius:25px;}
+  /* Input card: narrow (~60% width), small top radius, big bottom radius. */
+  .card.inputcard{max-width:250px; margin-top:6px; border-radius:8px 8px 20px 20px;}
   .split{display:flex; border-bottom:2px solid var(--line);}
   .split button{
     flex:1; background:transparent; border:0; color:var(--ink);
@@ -78,20 +99,21 @@
   .split button + button{border-left:2px solid var(--line);}
   .split.bottom{border-bottom:0; border-top:2px solid var(--line);}
   .cardtitle{
-    text-align:center; font-size:15px; letter-spacing:.22em;
+    text-align:center; font-size:11px; letter-spacing:.30em;
     padding:13px 10px 12px; color:var(--ink);
   }
   .cardbody{padding:14px 16px 16px;}
+  #screen-confirm .cardbody, #screen-result .cardbody{padding:16px 18px 18px;}
   .mono{font-family:var(--mono);}
   .big-number{
-    font-family:var(--serif); font-weight:700; font-size:22px;
+    font-family:var(--serif); font-weight:700; font-size:18px;
     letter-spacing:.02em; line-height:1.25; word-break:break-all;
   }
   .question{
-    font-family:var(--mono); font-size:16px; line-height:1.5;
+    font-family:var(--mono); font-size:14px; line-height:1.5;
     margin-top:10px; color:var(--ink);
   }
-  .verdict{font-family:var(--mono); font-size:16px; line-height:1.55;}
+  .verdict{font-family:var(--mono); font-size:14px; line-height:1.5;}
   .verdict b{font-weight:700;}
   .hint{font-family:var(--mono); font-size:12px; line-height:1.6; color:var(--ink-dim); margin-top:10px;}
   .warn{font-family:var(--mono); font-size:12px; line-height:1.6; color:#ffd9d9; margin-top:10px;
@@ -106,7 +128,7 @@
     text-align:center; padding:2px 4px 6px; outline:none; width:100%;
   }
   .inputs input::placeholder{color:rgba(244,241,250,.35);}
-  .cc{flex:0 0 92px;} .num{flex:1;}
+  .cc{flex:0 0 64px;} .num{flex:1;}
   .field{margin:0 0 16px;}
   .field label{display:block; font-size:12px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:6px;}
   .field input{
@@ -160,13 +182,14 @@
 </style>
 </head>
 <body>
+<div class="dots2" aria-hidden="true"></div>
 <div id="app">
 
   <button type="button" class="logo" id="btnLogo" aria-label="Menu — Settings, History, About" title="Menu">
-    <!-- white spiral, hand-drawn feel like the screenshot -->
-    <svg viewBox="0 0 100 100" fill="none" stroke="#f4f1fa" stroke-width="5" stroke-linecap="round">
-      <path d="M50 12 C70 12 84 26 84 46 C84 66 68 82 48 82 C28 82 14 66 14 46 C14 28 30 14 48 14 C64 14 76 26 76 42 C76 56 64 68 50 68 C38 68 28 58 28 46 C28 36 36 28 46 28 C54 28 60 34 60 42 C60 48 55 53 49 53 C44 53 40 49 40 44"/>
-      <path d="M50 6 L86 12 L94 48 L88 88 L50 96 L12 88 L6 48 L14 12 Z" stroke-width="3" opacity=".85"/>
+    <!-- diamond spiral, like the screenshot: thick white labyrinth winding
+         inward, diamond (rotated-square) frame, no circle, no round ring -->
+    <svg viewBox="0 0 100 100" fill="none" stroke="#f4f1fa" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M50 6 L94 50 L50 94 L6 50 L50 18 L82 50 L50 82 L18 50 L50 30 L70 50 L50 70 L30 50 L50 42 L58 50 L50 58 L46 50"/>
     </svg>
   </button>
 
@@ -185,8 +208,8 @@
 
   <!-- ============ SCREEN: ENTER NUMBER ============ -->
   <section id="screen-input">
-    <div class="center" id="ghostHeader" style="font-family:var(--serif); font-size:14px; letter-spacing:.28em; margin:-6px 0 12px; color:var(--ink);">BAN BY MRAI</div>
-    <div class="card">
+    <div class="center" id="ghostHeader" style="font-family:var(--serif); font-size:11px; letter-spacing:.30em; margin:2px 0 14px; color:var(--ink);">BAN BY MRAI</div>
+    <div class="card topcard">
       <div class="split">
         <button type="button" id="btnClose">Close</button>
         <button type="button" id="btnNext">Next</button>
@@ -194,14 +217,12 @@
       <div class="cardtitle" id="appTitle">PROJ GHOST BOT</div>
     </div>
 
-    <div class="card narrow">
+    <div class="card inputcard">
       <div class="inputs">
         <div class="cc">
-          <label>COUNTRY</label>
           <input id="cc" inputmode="numeric" value="62" maxlength="4" aria-label="Country code">
         </div>
         <div class="num">
-          <label>NUMBER</label>
           <input id="number" inputmode="numeric" placeholder="857 047 ..." aria-label="Phone number">
         </div>
       </div>
@@ -290,7 +311,16 @@
     <div class="card"><div class="cardbody">
       <div class="cardtitle" style="padding-top:0">SETTINGS</div>
       <div class="field">
-        <label>MALVRYX API KEY</label>
+        <label>BARON API KEY — PRIMARY CHECKER</label>
+        <input id="baronKey" type="password" placeholder="paste your Baron bk_v1_ key here" autocomplete="off">
+      </div>
+      <p class="hint">Baron BanCheck Panel (baron0.com) is the primary checker — it
+      returns the real ban type, violation, category, appeal and dates.
+      Get your key at <a href="https://baron0.com/panel/keys" target="_blank" rel="noopener">baron0.com/panel/keys</a> (your "Proj Ghost" key, Live).
+      Copy it from the panel — do not re-type it from a screenshot.
+      If Baron fails, Proj Ghost falls back to Malvryx automatically.</p>
+      <div class="field">
+        <label>MALVRYX API KEY — FALLBACK</label>
         <input id="apiKey" type="password" placeholder="paste your Malvryx key here" autocomplete="off">
       </div>
       <p class="hint">Mrai's built-in Malvryx key is the default — live checks
@@ -313,6 +343,10 @@
         <button class="ghostbtn" type="button" id="btnResetCustom">Reset</button>
       </div>
       <div class="rowbtns">
+        <button class="ghostbtn" type="button" id="btnSaveBaronKey">Save Baron key</button>
+        <button class="ghostbtn" type="button" id="btnClearBaronKey">Clear Baron key</button>
+      </div>
+      <div class="rowbtns">
         <button class="ghostbtn" type="button" id="btnSaveKey">Save key</button>
         <button class="ghostbtn" type="button" id="btnClearKey">Clear key</button>
       </div>
@@ -332,6 +366,14 @@
 (function(){
   "use strict";
   var MALVRYX_URL = "https://apis.malvryx.dev/api/tools/wp-ban-checker";
+  /* Baron BanCheck Panel v2 API (baron0.com) — PRIMARY checker since v1.0.4.
+     POST https://baron0.com/api/v2/check, header Authorization: Bearer <key>,
+     body {"number": "+234..."}; GET /api/v2/appeal-status?phone=+... for
+     appeal fields. Endpoints + auth proven from the panel's own Playground
+     code (baron0.com/panel/assets/Playground-*.js). The response field
+     names are not published, so the parser below is defensive. */
+  var BARON_URL = "https://baron0.com/api/v2/check";
+  var BARON_APPEAL_URL = "https://baron0.com/api/v2/appeal-status";
   var bridge = window.GhostBridge || null;
 
   /* Built-in default key (v1.0.3): Mrai's Malvryx key, injected at build
@@ -345,6 +387,23 @@
     if(saved) return saved;
     if(store.get("malvryx_key_optout","")==="1") return "";
     return DEFAULT_KEY;
+  }
+
+  /* Built-in default Baron key (v1.0.4): Mrai's "Proj Ghost" key from
+     baron0.com, injected at build time from the BARON_API_KEY Actions
+     secret into BuildConfig. Same rule as Malvryx: only a default when
+     no key is saved and the user has not opted out. Never shown on
+     screen. NOTE 5 Dec 2026: the key transcribed from Mrai's screenshot
+     still returns 401 "Invalid or expired API key" from baron0.com, so
+     Baron checks fall through to Malvryx until the exact key is pasted
+     in Settings (copy it from the panel — never re-type a screenshot). */
+  var DEFAULT_BARON_KEY = "";
+  try{ if(bridge && bridge.getDefaultBaronKey) DEFAULT_BARON_KEY = bridge.getDefaultBaronKey() || ""; }catch(e){}
+  function effectiveBaronKey(){
+    var saved = store.get("baron_key","");
+    if(saved) return saved;
+    if(store.get("baron_key_optout","")==="1") return "";
+    return DEFAULT_BARON_KEY;
   }
 
   /* ---------- storage: Android SharedPreferences via bridge, else localStorage ---------- */
@@ -395,7 +454,7 @@
     var lg=$("btnLogo"); if(lg) lg.classList.remove("pressed");
     window.scrollTo(0,0);
   }
-  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.3"; }
+  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.4"; }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function fmtDT(iso){
     if(!iso) return "—";
@@ -436,12 +495,20 @@
   function refreshKeyState(){
     var saved = store.get("malvryx_key","");
     var eff = effectiveKey();
-    $("keyState").textContent = saved
-      ? "Your own Malvryx API key is saved on this phone — live checks are on."
+    var bSaved = store.get("baron_key","");
+    var bEff = effectiveBaronKey();
+    var baronState = bSaved
+      ? "Your own Baron key is saved — Baron checks are primary."
+      : (bEff
+        ? "Mrai's built-in Baron key is active — Baron checks are primary, Malvryx is the fallback."
+        : "No Baron key is available — checks fall back to Malvryx. Paste your Baron key in Settings to make Baron primary.");
+    $("keyState").textContent = baronState + " " + (saved
+      ? "Your own Malvryx API key is saved as the fallback."
       : (eff
-        ? "Mrai's built-in Malvryx key is active — live checks are on. Paste your own key below to override it, or Clear key to turn live checks off."
-        : "No Malvryx API key is available — checks will come back Unknown, never faked. Add your key in Settings.");
+        ? "Mrai's built-in Malvryx key is the fallback."
+        : "No Malvryx fallback key either — without any key, checks come back Unknown, never faked."));
     $("apiKey").value = saved ? "••••••••••••••••" : "";
+    var bk = $("baronKey"); if(bk) bk.value = bSaved ? "••••••••••••••••" : "";
   }
 
   /* ---------- flow ---------- */
@@ -462,23 +529,124 @@
     runCheck(current);
   }
 
-  /* ---------- the check (honest: no key = Unknown, never faked) ---------- */
+  /* ---------- the check (honest: no key = Unknown, never faked) ----------
+     Baron Panel API first (real ban type / violation / appeal fields),
+     Malvryx second as fallback. Any Baron error falls through to
+     Malvryx; if both fail, Unknown with a plain message. */
   function runCheck(cur){
-    var key = effectiveKey();
     var phoneDigits = digits(cur.cc, cur.num);
     var checkedAt = new Date().toISOString();
+    var baronKey = effectiveBaronKey();
+    if(baronKey){ runBaron(cur, baronKey, phoneDigits, checkedAt); return; }
+    runMalvryx(cur, phoneDigits, checkedAt);
+  }
+
+  function runBaron(cur, key, phoneDigits, checkedAt){
+    function fallthrough(note){
+      runMalvryx(cur, phoneDigits, checkedAt, note);
+    }
+    fetch(BARON_URL, {method:"POST",
+      headers:{"Authorization":"Bearer "+key, "Content-Type":"application/json", "Accept":"application/json"},
+      body:JSON.stringify({number:"+"+phoneDigits})})
+      .then(function(r){ return r.text().then(function(t){ return {status:r.status, text:t}; }); })
+      .then(function(res){
+        var data = null;
+        try{ data = JSON.parse(res.text); }catch(e){ data = null; }
+        if(res.status===401 || res.status===403){
+          fallthrough("Baron rejected the API key ("+res.status+") — fell back to Malvryx. Paste the exact key from the Baron panel in Settings.");
+          return;
+        }
+        if(!data || res.status>=400){
+          fallthrough("Baron returned an error ("+res.status+") — fell back to Malvryx.");
+          return;
+        }
+        var parsed = normaliseBaron(data, checkedAt);
+        if(parsed.status==="unknown"){
+          fallthrough("Baron answered, but its reply had no clear banned/active field — fell back to Malvryx.");
+          return;
+        }
+        /* Banned: also ask appeal-status for the appeal fields, then finish. */
+        if(parsed.status==="banned"){
+          fetch(BARON_APPEAL_URL + "?phone=" + encodeURIComponent("+"+phoneDigits),
+            {headers:{"Authorization":"Bearer "+key, "Accept":"application/json"}})
+            .then(function(r){ return r.json().catch(function(){ return null; }); })
+            .then(function(a){
+              if(a) mergeAppeal(parsed, a);
+              finish(parsed);
+            })
+            .catch(function(){ finish(parsed); });
+          return;
+        }
+        finish(parsed);
+      })
+      .catch(function(){ fallthrough("Baron could not be reached (network) — fell back to Malvryx."); });
+  }
+
+  /* Baron v2 response fields are not published, so parse defensively:
+     look under any common name, nested or flat. Never invent a field. */
+  function baronPick(o, names){
+    if(!o || typeof o!=="object") return undefined;
+    for(var i=0;i<names.length;i++){ if(o[names[i]]!==undefined && o[names[i]]!==null) return o[names[i]]; }
+    if(o.data && typeof o.data==="object") return baronPick(o.data, names);
+    if(o.result && typeof o.result==="object") return baronPick(o.result, names);
+    return undefined;
+  }
+  function normaliseBaron(data, checkedAt){
+    var rawStatus = baronPick(data, ["status","state","result"]);
+    var bannedFlag = baronPick(data, ["banned","is_banned","isBanned"]);
+    var rs = rawStatus===undefined ? "" : String(rawStatus).toLowerCase();
+    var status = "unknown";
+    if(bannedFlag===true || rs==="banned" || rs==="hard_ban" || rs==="perma_ban" ||
+       rs==="permanent_ban" || rs==="permanently_banned" || rs.indexOf("ban")===0) status = "banned";
+    else if(bannedFlag===false || rs==="active" || rs==="not_banned" || rs==="not banned" ||
+       rs==="clean" || rs==="ok" || rs==="registered") status = "active";
+    var seen = firstSeen(digits(current.cc, current.num));
+    var banType = baronPick(data, ["ban_type","banType","type"]);
+    var violation = baronPick(data, ["violation","reason","violation_reason","violationReason"]);
+    var out = {
+      status:status,
+      banType: banType===undefined ? "—" : String(banType),
+      violation: violation===undefined ? "—" : String(violation),
+      category: (function(v){ return v===undefined ? "—" : String(v); })(baronPick(data, ["category"])),
+      appeal: (function(v){ return v===undefined ? "—" : String(v); })(baronPick(data, ["appeal","appeal_status","appealStatus"])),
+      eu: (function(v){ return v===undefined ? "—" : String(v); })(baronPick(data, ["eu","is_eu","isEu"])),
+      bannedAt: (function(v){
+        if(v!==undefined && v!==null && v!=="") return fmtDT(v);
+        return (status==="banned" && seen) ? fmtDT(seen) : "—";
+      })(baronPick(data, ["banned_at","bannedAt","banned_date","bannedDate"])),
+      appealFiled: (function(v){ return (v===undefined||v===null||v==="") ? "—" : fmtDT(v); })(baronPick(data, ["appeal_filed","appealFiled","appeal_filed_at"])),
+      checkedAt:checkedAt, source:"Baron BanCheck Panel (baron0.com)",
+      note: status==="banned"
+        ? "Baron says this number is banned right now. Banned at shows the first time THIS app saw this number banned unless Baron returns a date — WhatsApp does not publish a ban date, so no date is invented."
+        : "Baron says this number looks active / registered right now. That is a right-now status, not a guarantee — re-check later if it matters."
+    };
+    return out;
+  }
+  function mergeAppeal(parsed, a){
+    var v;
+    v = baronPick(a, ["appeal_status","appealStatus","status"]);
+    if(v!==undefined && v!==null && String(v)!=="") parsed.appeal = String(v);
+    v = baronPick(a, ["appeal_filed","appealFiled","filed_at","appeal_filed_at"]);
+    if(v!==undefined && v!==null && String(v)!=="") parsed.appealFiled = fmtDT(v);
+    v = baronPick(a, ["eu","is_eu","isEu"]);
+    if(v!==undefined && v!==null && String(v)!=="") parsed.eu = String(v);
+  }
+
+  function runMalvryx(cur, phoneDigits, checkedAt, baronNote){
+    var key = effectiveKey();
+    var bn = baronNote ? baronNote + " " : "";
     if(!key){
       finish({
         status:"unknown", banType:"—", violation:"—", category:"—",
         appeal:"—", eu:"—", bannedAt:"—", appealFiled:"—",
         checkedAt:checkedAt, source:"No API key — no live check made",
-        note:"No Malvryx API key is available, so Proj Ghost made no check and guessed nothing. Add your free key in Settings, then check again."
+        note:(baronNote ? baronNote+" " : "") + "No Malvryx API key is available either, so Proj Ghost made no check and guessed nothing. Add a key in Settings, then check again."
       });
       return;
     }
     function unknownResult(source, note){
       finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
-        bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:source, note:note});
+        bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:source, note:bn + note});
     }
     /* Live-tested 5 Dec 2026: param is definitely `phone` with a leading +,
        header is X-API-Key. ?phoneNumber= returns MISSING_PHONE, so there is
@@ -522,12 +690,14 @@
             "Malvryx returned an error ("+res.status+") and Proj Ghost did not guess a result. Try again, or check the key in Settings.");
           return;
         }
-        finish(normalise(data, checkedAt));
+        var r = normalise(data, checkedAt);
+        if(bn && r.status==="unknown") r.note = bn + r.note;
+        finish(r);
       })
       .catch(function(){
         finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
           bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Malvryx — network error",
-          note:"The check could not reach Malvryx (no connection / blocked). No result was guessed — try again on a better connection."});
+          note:bn + "The check could not reach Malvryx (no connection / blocked). No result was guessed — try again on a better connection."});
       });
     }
 
@@ -683,7 +853,7 @@
   $("menuAbout").addEventListener("click", function(){
     $("menuCard").classList.add("hidden");
     $("aboutTitle").textContent = "PROJ GHOST v" + appVersion();
-    $("aboutText").textContent = "WhatsApp ban checker. Live checks use the Malvryx wp-ban-checker API (free: 50/day, header X-API-Key, param phone with +). Mrai's built-in key is the default — paste your own in Settings to override it. No key = Unknown, never faked. Ban date / reason are only shown when the checker returns them, or when this app first saw the number banned.";
+    $("aboutText").textContent = "WhatsApp ban checker. Live checks use the Baron BanCheck Panel API first (baron0.com/api/v2/check, Bearer key) — it returns the real ban type, violation, appeal and dates — with the Malvryx wp-ban-checker API as fallback (free: 50/day). Mrai's built-in keys are the defaults — paste your own in Settings to override them. No key = Unknown, never faked. Ban date / reason are only shown when the checker returns them, or when this app first saw the number banned.";
     $("aboutCard").classList.remove("hidden");
   });
   $("btnAboutClose").addEventListener("click", function(){ $("aboutCard").classList.add("hidden"); });
@@ -698,6 +868,17 @@
   $("btnClearKey").addEventListener("click", function(){
     store.del("malvryx_key"); store.set("malvryx_key_optout", "1"); $("apiKey").value=""; refreshKeyState();
     $("settingsMsg").textContent = "Key cleared — live checks are off (built-in key turned off too). Save a key to turn them back on.";
+  });
+  $("btnSaveBaronKey").addEventListener("click", function(){
+    var v = $("baronKey").value.trim();
+    if(v && v.indexOf("•")===-1){ store.set("baron_key", v); store.del("baron_key_optout"); $("settingsMsg").textContent = "Baron key saved on this phone only — Baron is primary now."; }
+    else if(v.indexOf("•")!==-1){ $("settingsMsg").textContent = "Baron key unchanged (still the saved one)."; }
+    else { $("settingsMsg").textContent = "Paste a Baron key first."; }
+    refreshKeyState();
+  });
+  $("btnClearBaronKey").addEventListener("click", function(){
+    store.del("baron_key"); store.set("baron_key_optout", "1"); $("baronKey").value=""; refreshKeyState();
+    $("settingsMsg").textContent = "Baron key cleared — checks fall back to Malvryx. Save a Baron key to make Baron primary again.";
   });
   $("btnClearHistory").addEventListener("click", function(){
     saveHistory([]); $("settingsMsg").textContent = "History cleared.";

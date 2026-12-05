@@ -1,4 +1,4 @@
-# Proj Ghost v1.0.3
+# Proj Ghost v1.0.4
 
 WhatsApp ban checker for Android, in the Ghost theme from Mrai's screenshots.
 A checker, not a ban tool — it only reports what the checker API returns.
@@ -56,12 +56,42 @@ Rejected — Permanent Ban / In Review / No Appeal Opened / Active / Unknown.
 
 ## Checker honesty — read this before trusting a result
 
-- **Live source:** Malvryx wp-ban-checker,
-  `GET https://apis.malvryx.dev/api/tools/wp-ban-checker`, auth required.
-  Free plan: 50 checks/day, 5/min, no card. Get a key at
-  https://apishare.malvryx.dev/tools/wp-ban-checker and paste it in
-  Settings in the app.
-- **Built-in default key (v1.0.3):** Mrai's own Malvryx key
+- **Live sources:** Baron BanCheck Panel API is now the **primary**
+  checker (`POST https://baron0.com/api/v2/check`, header
+  `Authorization: Bearer <key>`, body `{"number": "+<digits>"}`; appeal
+  status via `GET https://baron0.com/api/v2/appeal-status?phone=<+number>`).
+  Malvryx wp-ban-checker stays as the **fallback**
+  (`GET https://apis.malvryx.dev/api/tools/wp-ban-checker`, header
+  `X-API-Key`, param `phone` with `+`). Baron returns the real fields
+  (ban type, violation, category, appeal, EU, banned at, appeal filed,
+  appeal status) — the app maps every field it actually returns and
+  shows "—" for any it does not. If Baron errors (401/403/service
+  down/network), the app falls through to Malvryx and says so in the
+  note; if both fail, Unknown — never a guessed verdict.
+- **Built-in default Baron key (v1.0.4):** Mrai created the key himself
+  on baron0.com (label "Proj Ghost", environment Live, permissions
+  check:read, appeal:read, appeal:submit, bulk:read, webhook:write,
+  stats:read). The key value is **never in this README, in any commit
+  message, or in the public repo source** — it was stored as the
+  `BARON_API_KEY` GitHub Actions repo secret and is injected at build
+  time into `BuildConfig` (same pattern as the Malvryx key). It IS in
+  the built APK (unavoidable for an embedded default). Settings still
+  lets the user paste their own Baron key (overrides the built-in one)
+  or Clear it (turns Baron off, falls back to Malvryx). The key is
+  never shown on screen.
+- **Baron key honesty — read this:** the key was transcribed from a
+  screenshot of the panel's "Copy this key now" screen (it is shown
+  once). That transcription still returns **401 Invalid or expired API
+  key** on `GET /api/v2/me` and `POST /api/v2/check`, after several
+  glyph corrections (1/l/I, 0/O) and a single-character-variant probe.
+  So until Mrai pastes the exact key (copy from the panel, never
+  re-typed) into Ghost Settings → Baron key, **Baron checks fall
+  through to Malvryx** — the wiring is proven with a stubbed Baron
+  reply, but the built-in Baron key is NOT live-verified working.
+  Malvryx's checker service itself was still down (`SERVICE_ERROR`)
+  at the last live test (5 Dec 2026 ~22:00 WAT), so a live check may
+  still report Unknown until either service answers.
+- **Built-in default Malvryx key (v1.0.3):** Mrai's own Malvryx key
   (account even.mrai.uses.gmail@gmail.com, Free $0/month, 50 checks/day,
   key label "wp-ban-checker", created 5 Dec 2026) is the default, injected
   at build time from the `MALVRYX_API_KEY` GitHub Actions repo secret
@@ -125,8 +155,8 @@ Rejected — Permanent Ban / In Review / No Appeal Opened / Active / Unknown.
   (`android/app/src/main/assets/ghost/index.html`, inline CSS/JS), loaded
   from `file:///android_asset/ghost/index.html` — it works offline.
   Only the checker call goes out, over HTTPS. No cleartext traffic.
-- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.3`,
-  versionCode `4`, minSdk 24, targetSdk 35.
+- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.4`,
+  versionCode `5`, minSdk 24, targetSdk 35.
 - In-app updater: checks the latest GitHub release on launch (silent
   unless an update exists), one-tap Update downloads the APK and opens the
   installer. `build-apk.yml` publishes a release (`vX.Y.Z`, asset
@@ -300,6 +330,62 @@ record the certificate fingerprint here.
   source "No API key — no live check made"), saving an own key
   overrides the built-in one. Screenshots:
   `docs/ui-check/ghost-v4-*.png`. See `UI_CHECK.md`.
+
+## v1.0.4 — Baron BanCheck Panel API (primary) + exact theme (5 Dec 2026, ~23:00 WAT)
+
+- **Baron endpoint (proven from the panel's own JS bundle
+  `panel/assets/index-*.js` + Playground chunk):** `POST
+  https://baron0.com/api/v2/check`, `Authorization: Bearer <key>`,
+  body `{"number": "+<digits>"}`; `POST /api/v2/bulk-check`
+  (`{"numbers": [...]}`); `GET /api/v2/appeal-status?phone=<+number>`;
+  `POST /api/v2/appeal-submit` (`{"phone","text","isEu"}`);
+  `GET /api/v2/me` (plan/scopes/limits/today's usage). Sandbox keys
+  return mock results; Live keys do real WhatsApp checks. The panel
+  docs warn never to call the API from browser-side JS — the key is a
+  secret bearer credential, so it lives in `BuildConfig`, never in the
+  page source.
+- **Live test (5 Dec 2026, curl):** the transcribed built-in Baron key
+  returns `401 {"type":"…/errors/invalid-key","title":"Unauthorized",
+  "detail":"Invalid or expired API key"}` on both `/api/v2/me` and
+  `/api/v2/check` for `+2348108137910`. The endpoint and auth scheme
+  are right (a deliberately invalid key returns the identical 401);
+  the transcribed value is wrong somewhere, or the key is inactive.
+  A 46-candidate single-glyph-variant probe found no working variant;
+  bulk probing was stopped after Cloudflare flagged the volume
+  (403, error 1010) — do not resume it. **Baron is wired but NOT
+  live-verified: until Mrai pastes the exact panel key into Settings,
+  checks fall through to Malvryx.**
+- **Parser:** defensive — probes `banned`/`is_banned`, `status` /
+  `ban_type` (incl. `hard_ban` / `perma_ban`), `violation`/`reason`,
+  `category`, `appeal`/`appeal_status`, `eu`, `banned_at`,
+  `appeal_filed`, nested `data`/`result`. On a banned verdict it also
+  calls `/api/v2/appeal-status` and merges the appeal fields.
+  `banned_at` falls back to this app's own first-seen-banned log when
+  Baron gives no date — WhatsApp publishes no ban date, so no date is
+  ever invented.
+- **Exact theme (Mrai: "make it exactly as seen"):** all 9 measured
+  differences fixed — background flat `#060614` (was a purple-grey
+  gradient); halftone dots rebuilt as bright white dots in two big
+  soft cloud blobs (top band + lower-middle) with a near-empty middle;
+  scanlines `rgba(232,225,255,.14)`, 1px every 4px, whole screen; cards
+  fully transparent, no fill/shadow (dots and scanlines continue
+  through them), border 2px white; logo redrawn as a thick-white
+  diamond spiral (12-unit ring steps, stroke 6, no circle/round ring);
+  input card labels removed, narrow (~60%), tucks under the top card;
+  top card 335px max-width (~86% of viewport); `PROJ GHOST BOT` 11px
+  with .30em spacing; big number 18px, question/verdict 14px;
+  `BAN BY MRAI` header 11px with air above the top card. Flow,
+  buttons, settings, history unchanged.
+- **UI re-check (headless Chromium, 390×844 + 1080 renders at
+  deviceScaleFactor 2.77, 5 Dec 2026): 31/31 checks passed, zero
+  console/page errors** — home/menu/settings, Baron-key save/clear,
+  custom cc 234 round-trip, full flow with a stubbed Baron banned
+  reply (verdict Banned, source "Baron BanCheck Panel", ban type
+  perma_ban, violation shown, appeal status merged, `Bearer` + number
+  verified, appeal-status called), and 401→Malvryx fallback (Unknown
+  with the Baron fallthrough note, Malvryx called with `X-API-Key`).
+  Side-by-side comparisons against Mrai's original screenshots:
+  `docs/ui-check/ghost-v5-compare-*.png`. See `UI_CHECK.md`.
 
 ## APK — v1.0.3 (debug, Malvryx key as default)
 

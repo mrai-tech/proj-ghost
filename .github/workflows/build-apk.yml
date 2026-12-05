@@ -39,6 +39,8 @@ jobs:
           # built-in default. Repo secret MALVRYX_API_KEY — never logged,
           # never in the repo source. Empty if the secret is unset.
           MALVRYX_API_KEY: ${{ secrets.MALVRYX_API_KEY }}
+          # v1.0.4: Mrai's Baron key, same pattern. Repo secret BARON_API_KEY.
+          BARON_API_KEY: ${{ secrets.BARON_API_KEY }}
 
       # Sign explicitly: AGP 8.5.2 has no v3 toggle in SigningConfig, and
       # its debug signing shipped v1 off in v1.0.0. apksigner turns all

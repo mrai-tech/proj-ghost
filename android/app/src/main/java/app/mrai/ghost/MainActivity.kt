@@ -14,15 +14,15 @@ import androidx.appcompat.app.AppCompatActivity
 import app.mrai.ghost.databinding.ActivityMainBinding
 
 /**
- * Proj Ghost v1.0.2 — WhatsApp ban checker, Ghost theme.
+ * Proj Ghost v1.0.4 — WhatsApp ban checker, Ghost theme.
  *
  * The whole UI is a self-contained local web page
  * (android/app/src/main/assets/ghost/index.html) loaded in this WebView,
  * so it works offline. Only the checker call itself goes out over HTTPS,
  * to the Malvryx wp-ban-checker API.
  *
- * Checker honesty: the Malvryx API key lives in SharedPreferences
- * ("proj-ghost", key "malvryx_key") — on this phone only, never logged,
+ * Checker honesty: API keys live in SharedPreferences
+ * ("proj-ghost", keys "baron_key" / "malvryx_key") — on this phone only, never logged,
  * never committed. The web UI reads it through GhostBridge below.
  * With no key saved, the UI reports Unknown and never fakes a verdict.
  * Ban date / reason are only shown when the checker returns them, or
@@ -47,9 +47,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getVersion(): String = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.3"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.4"
         } catch (_: Exception) {
-            "1.0.3"
+            "1.0.4"
         }
 
         /**
@@ -62,6 +62,19 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getDefaultKey(): String = try {
             BuildConfig.MALVRYX_API_KEY
+        } catch (_: Exception) {
+            ""
+        }
+
+        /**
+         * Built-in default Baron key (v1.0.4): injected at build time
+         * from the BARON_API_KEY Actions secret into BuildConfig.
+         * Same rule as the Malvryx key: default only, overridable in
+         * Settings, never shown on screen.
+         */
+        @JavascriptInterface
+        fun getDefaultBaronKey(): String = try {
+            BuildConfig.BARON_API_KEY
         } catch (_: Exception) {
             ""
         }
@@ -79,7 +92,7 @@ class MainActivity : AppCompatActivity() {
             settings.databaseEnabled = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             // Dark from the first frame: a WebView defaults to white.
-            setBackgroundColor(android.graphics.Color.parseColor("#060113"))
+            setBackgroundColor(android.graphics.Color.parseColor("#060614"))
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
             addJavascriptInterface(GhostBridge(), "GhostBridge")
             webViewClient = object : WebViewClient() {
