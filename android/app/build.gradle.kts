@@ -11,8 +11,18 @@ android {
         applicationId = "app.mrai.ghost"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
+
+        // v1.0.3: Mrai's Malvryx key is the built-in default, injected at
+        // build time from the MALVRYX_API_KEY GitHub Actions secret (repo
+        // secret, never in the public repo source). No secret set (e.g. a
+        // fork build) -> empty string, and the app behaves as before: the
+        // user pastes their own key in Settings. The key is in the built
+        // APK (unavoidable for an embedded default) — free tier, 50/day
+        // shared quota, rotatable from the Malvryx dashboard.
+        val malvryxKey = System.getenv("MALVRYX_API_KEY") ?: ""
+        buildConfigField("String", "MALVRYX_API_KEY", "\"${malvryxKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     // v1.0.0 shipped with v1 signing OFF (AGP default for the debug key),
@@ -43,6 +53,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 

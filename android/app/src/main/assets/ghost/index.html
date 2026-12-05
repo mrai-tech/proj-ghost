@@ -293,10 +293,13 @@
         <label>MALVRYX API KEY</label>
         <input id="apiKey" type="password" placeholder="paste your Malvryx key here" autocomplete="off">
       </div>
-      <p class="hint">Free plan: 50 checks/day, 5/min, no card.
-      Get a key at <a href="https://apishare.malvryx.dev/tools/wp-ban-checker" target="_blank" rel="noopener">apishare.malvryx.dev/tools/wp-ban-checker</a>.
-      The key is stored only on this phone (SharedPreferences), never logged
-      and never sent anywhere except the Malvryx check call.</p>
+      <p class="hint">Mrai's built-in Malvryx key is the default — live checks
+      are on out of the box (free plan: 50 checks/day, 5/min, shared).
+      Paste your own key here to override it, or Clear key to turn live
+      checks off. Your own key is stored only on this phone
+      (SharedPreferences), never logged and never sent anywhere except
+      the Malvryx check call. Get a key at
+      <a href="https://apishare.malvryx.dev/tools/wp-ban-checker" target="_blank" rel="noopener">apishare.malvryx.dev/tools/wp-ban-checker</a>.</p>
       <p class="hint">Checker endpoint: <span class="mono">GET https://apis.malvryx.dev/api/tools/wp-ban-checker</span></p>
       <div class="cardtitle" style="padding-top:8px">CUSTOMISE</div>
       <p class="hint">Everything below is yours — it is stored on this phone only and shows up everywhere in the app, just like Baron's checker lets you restyle it.</p>
@@ -330,6 +333,19 @@
   "use strict";
   var MALVRYX_URL = "https://apis.malvryx.dev/api/tools/wp-ban-checker";
   var bridge = window.GhostBridge || null;
+
+  /* Built-in default key (v1.0.3): Mrai's Malvryx key, injected at build
+     time from the Actions secret into BuildConfig and exposed by the
+     bridge. Only used when no key is saved and the user has not opted
+     out in Settings (Clear key). Never shown on screen. */
+  var DEFAULT_KEY = "";
+  try{ if(bridge && bridge.getDefaultKey) DEFAULT_KEY = bridge.getDefaultKey() || ""; }catch(e){}
+  function effectiveKey(){
+    var saved = store.get("malvryx_key","");
+    if(saved) return saved;
+    if(store.get("malvryx_key_optout","")==="1") return "";
+    return DEFAULT_KEY;
+  }
 
   /* ---------- storage: Android SharedPreferences via bridge, else localStorage ---------- */
   var store = {
@@ -379,7 +395,7 @@
     var lg=$("btnLogo"); if(lg) lg.classList.remove("pressed");
     window.scrollTo(0,0);
   }
-  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.2"; }
+  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.3"; }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function fmtDT(iso){
     if(!iso) return "—";
@@ -418,11 +434,14 @@
     document.title = t;
   }
   function refreshKeyState(){
-    var k = store.get("malvryx_key","");
-    $("keyState").textContent = k
-      ? "Malvryx API key saved on this phone — live checks are on."
-      : "No Malvryx API key saved yet — checks will come back Unknown, never faked. Add your key in Settings.";
-    $("apiKey").value = k ? "••••••••••••••••" : "";
+    var saved = store.get("malvryx_key","");
+    var eff = effectiveKey();
+    $("keyState").textContent = saved
+      ? "Your own Malvryx API key is saved on this phone — live checks are on."
+      : (eff
+        ? "Mrai's built-in Malvryx key is active — live checks are on. Paste your own key below to override it, or Clear key to turn live checks off."
+        : "No Malvryx API key is available — checks will come back Unknown, never faked. Add your key in Settings.");
+    $("apiKey").value = saved ? "••••••••••••••••" : "";
   }
 
   /* ---------- flow ---------- */
@@ -445,7 +464,7 @@
 
   /* ---------- the check (honest: no key = Unknown, never faked) ---------- */
   function runCheck(cur){
-    var key = store.get("malvryx_key","");
+    var key = effectiveKey();
     var phoneDigits = digits(cur.cc, cur.num);
     var checkedAt = new Date().toISOString();
     if(!key){
@@ -453,32 +472,54 @@
         status:"unknown", banType:"—", violation:"—", category:"—",
         appeal:"—", eu:"—", bannedAt:"—", appealFiled:"—",
         checkedAt:checkedAt, source:"No API key — no live check made",
-        note:"No Malvryx API key is saved, so Proj Ghost made no check and guessed nothing. Add your free key in Settings, then check again."
+        note:"No Malvryx API key is available, so Proj Ghost made no check and guessed nothing. Add your free key in Settings, then check again."
       });
       return;
     }
-    var tried = 0;
-    function attempt(param, val){
-      tried++;
-      var url = MALVRYX_URL + "?" + param + "=" + encodeURIComponent(val);
-      fetch(url, {headers:{"X-API-Key":key, "Authorization":"Bearer "+key, "Accept":"application/json"}})
+    function unknownResult(source, note){
+      finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
+        bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:source, note:note});
+    }
+    /* Live-tested 5 Dec 2026: param is definitely `phone` with a leading +,
+       header is X-API-Key. ?phoneNumber= returns MISSING_PHONE, so there is
+       no phoneNumber fallback any more. Error codes from the live test:
+       SERVICE_ERROR = key accepted, checker backend down;
+       INVALID_FORMAT = phone must start with + and a country code;
+       MISSING_PHONE = the phone param was missing (should never happen). */
+    var url = MALVRYX_URL + "?phone=" + encodeURIComponent("+" + phoneDigits);
+    fetch(url, {headers:{"X-API-Key":key, "Authorization":"Bearer "+key, "Accept":"application/json"}})
       .then(function(r){ return r.text().then(function(t){ return {status:r.status, text:t}; }); })
       .then(function(res){
         var data = null;
         try{ data = JSON.parse(res.text); }catch(e){ data = null; }
-        if((res.status===400 || res.status===422) && tried===1){
-          attempt("phoneNumber", phoneDigits); return; // one fallback for the param name
-        }
         if(res.status===401 || res.status===403){
-          finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
-            bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Malvryx — key rejected ("+res.status+")",
-            note:"Malvryx rejected the saved API key ("+res.status+"). Check the key in Settings — Proj Ghost did not guess a result."});
+          unknownResult("Malvryx — key rejected ("+res.status+")",
+            "Malvryx rejected the API key ("+res.status+"). Check the key in Settings — Proj Ghost did not guess a result.");
+          return;
+        }
+        if(data && data.code==="SERVICE_ERROR"){
+          unknownResult("Malvryx — checker service unavailable",
+            "Malvryx accepted the key, but its WhatsApp checker service is unavailable right now — try again later. Nothing was guessed, and this is not a banned/active verdict.");
+          return;
+        }
+        if(data && data.code==="INVALID_FORMAT"){
+          unknownResult("Malvryx — invalid format",
+            "Malvryx says the phone number must start with + followed by a country code (e.g. +2348055714323). Check the number and try again.");
+          return;
+        }
+        if(data && data.code==="MISSING_PHONE"){
+          unknownResult("Malvryx — missing phone",
+            "Malvryx says the phone parameter is missing — this should not happen. Try again.");
+          return;
+        }
+        if(data && data.status==="error"){
+          unknownResult("Malvryx — error " + (data.code || res.status),
+            (data.error || "Malvryx returned an error") + " — Proj Ghost did not guess a result. Try again later.");
           return;
         }
         if(!data || res.status>=400){
-          finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
-            bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Malvryx — error "+res.status,
-            note:"Malvryx returned an error ("+res.status+") and Proj Ghost did not guess a result. Try again, or check the key in Settings."});
+          unknownResult("Malvryx — error "+res.status,
+            "Malvryx returned an error ("+res.status+") and Proj Ghost did not guess a result. Try again, or check the key in Settings.");
           return;
         }
         finish(normalise(data, checkedAt));
@@ -489,10 +530,6 @@
           note:"The check could not reach Malvryx (no connection / blocked). No result was guessed — try again on a better connection."});
       });
     }
-    // Real param (from Malvryx's own docs data, 5 Dec): phone, query, required,
-    // e.g. +2348055714323 — with the + and country code. phoneNumber is only a fallback.
-    attempt("phone", "+" + phoneDigits);
-  }
 
   /* Malvryx's public docs do not publish the exact response fields, so parse
      defensively: look for banned/active/status-style fields under any common name. */
@@ -646,21 +683,21 @@
   $("menuAbout").addEventListener("click", function(){
     $("menuCard").classList.add("hidden");
     $("aboutTitle").textContent = "PROJ GHOST v" + appVersion();
-    $("aboutText").textContent = "WhatsApp ban checker. Live checks use the Malvryx wp-ban-checker API (free: 50/day, header X-API-Key). No key = Unknown, never faked. Ban date / reason are only shown when the checker returns them, or when this app first saw the number banned.";
+    $("aboutText").textContent = "WhatsApp ban checker. Live checks use the Malvryx wp-ban-checker API (free: 50/day, header X-API-Key, param phone with +). Mrai's built-in key is the default — paste your own in Settings to override it. No key = Unknown, never faked. Ban date / reason are only shown when the checker returns them, or when this app first saw the number banned.";
     $("aboutCard").classList.remove("hidden");
   });
   $("btnAboutClose").addEventListener("click", function(){ $("aboutCard").classList.add("hidden"); });
   $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); applyCustom(); show("screen-input"); });
   $("btnSaveKey").addEventListener("click", function(){
     var v = $("apiKey").value.trim();
-    if(v && v.indexOf("•")===-1){ store.set("malvryx_key", v); $("settingsMsg").textContent = "Key saved on this phone only."; }
+    if(v && v.indexOf("•")===-1){ store.set("malvryx_key", v); store.del("malvryx_key_optout"); $("settingsMsg").textContent = "Key saved on this phone only — it overrides the built-in key."; }
     else if(v.indexOf("•")!==-1){ $("settingsMsg").textContent = "Key unchanged (still the saved one)."; }
     else { $("settingsMsg").textContent = "Paste a key first."; }
     refreshKeyState();
   });
   $("btnClearKey").addEventListener("click", function(){
-    store.del("malvryx_key"); $("apiKey").value=""; refreshKeyState();
-    $("settingsMsg").textContent = "Key cleared. Checks will now come back Unknown.";
+    store.del("malvryx_key"); store.set("malvryx_key_optout", "1"); $("apiKey").value=""; refreshKeyState();
+    $("settingsMsg").textContent = "Key cleared — live checks are off (built-in key turned off too). Save a key to turn them back on.";
   });
   $("btnClearHistory").addEventListener("click", function(){
     saveHistory([]); $("settingsMsg").textContent = "History cleared.";

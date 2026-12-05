@@ -34,6 +34,11 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: gradle assembleDebug --stacktrace
+        env:
+          # v1.0.3: Mrai's Malvryx key, injected into BuildConfig as the
+          # built-in default. Repo secret MALVRYX_API_KEY — never logged,
+          # never in the repo source. Empty if the secret is unset.
+          MALVRYX_API_KEY: ${{ secrets.MALVRYX_API_KEY }}
 
       # Sign explicitly: AGP 8.5.2 has no v3 toggle in SigningConfig, and
       # its debug signing shipped v1 off in v1.0.0. apksigner turns all

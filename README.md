@@ -1,4 +1,4 @@
-# Proj Ghost v1.0.2
+# Proj Ghost v1.0.3
 
 WhatsApp ban checker for Android, in the Ghost theme from Mrai's screenshots.
 A checker, not a ban tool — it only reports what the checker API returns.
@@ -61,8 +61,18 @@ Rejected — Permanent Ban / In Review / No Appeal Opened / Active / Unknown.
   Free plan: 50 checks/day, 5/min, no card. Get a key at
   https://apishare.malvryx.dev/tools/wp-ban-checker and paste it in
   Settings in the app.
-- **No key = Unknown, never faked.** With no key saved the app makes no
-  check and reports Unknown, with Banned at / Appeal filed as "—".
+- **Built-in default key (v1.0.3):** Mrai's own Malvryx key
+  (account even.mrai.uses.gmail@gmail.com, Free $0/month, 50 checks/day,
+  key label "wp-ban-checker", created 5 Dec 2026) is the default, injected
+  at build time from the `MALVRYX_API_KEY` GitHub Actions repo secret
+  into `BuildConfig` — **the key value is NOT in the public repo source,
+  never in a README, commit message or log.** It IS in the built APK
+  (unavoidable for an embedded default): free tier, shared 50/day quota,
+  rotatable from the Malvryx dashboard (Dashboard → API Keys). Settings
+  still lets the user paste their own key to override it, or Clear key
+  to turn live checks off entirely.
+- **No key = Unknown, never faked.** With no key available the app makes
+  no check and reports Unknown, with Banned at / Appeal filed as "—".
 - **Live source is Malvryx, not Baron's app.** Baron's BanChecker APK
   (v2.1.2, 2026-10-20) was downloaded from his public Apache-2.0
   distribution repo `7ucg/bannchecker-apk` and inspected 5 Dec 2026:
@@ -84,14 +94,30 @@ Rejected — Permanent Ban / In Review / No Appeal Opened / Active / Unknown.
   a custom note example, NOT a verified WhatsApp reason.** It is NOT
   hardcoded anywhere in this app. The optional Note field is labelled
   "User note — not WhatsApp" in the result.
-- The Malvryx API key is stored only on the phone (SharedPreferences
-  `proj-ghost`, key `malvryx_key`), via the `GhostBridge` JS interface.
-  Never logged, never committed to the repo, sent only to Malvryx.
-- Malvryx's public docs do not publish the exact response fields, so the
-  app parses defensively (banned / active / status under common names).
-  If the reply has no clear banned/active field, the result is Unknown —
-  the app does not guess. If the param name is wrong the app tries
-  `phoneNumber`, then `phone` once, then stops.
+- A user-pasted Malvryx API key is stored only on the phone
+  (SharedPreferences `proj-ghost`, key `malvryx_key`), via the
+  `GhostBridge` JS interface. Never logged, never committed to the repo,
+  sent only to Malvryx. The built-in default key is separate: it lives
+  in `BuildConfig` (from the Actions secret) and is used only when no
+  key is saved and the user has not opted out with Clear key.
+- **Live-tested 5 Dec 2026 (with the real key):** param is definitely
+  `phone` with a leading `+`, header is `X-API-Key`. `?phoneNumber=`
+  returns `{"code":"MISSING_PHONE","error":"Missing required parameter:
+  phone"}` — there is no phoneNumber fallback any more. `?phone=234…`
+  (no `+`) returns `INVALID_FORMAT`. With the key and
+  `?phone=%2B2348108137910` the key was ACCEPTED (no 401) but the
+  checker backend answered
+  `{"status":"error","error":"WhatsApp checker service is unavailable —
+  try again later","code":"SERVICE_ERROR"}` — the service itself is
+  down right now. The app maps these codes explicitly:
+  `SERVICE_ERROR` → Unknown ("checker service is unavailable right
+  now — try again later", never treated as banned/active),
+  `INVALID_FORMAT` → Unknown with the +country-code hint,
+  `MISSING_PHONE` → Unknown (should never happen). Malvryx's public
+  docs do not publish the success response fields, so a successful
+  reply is still parsed defensively (banned / active / status under
+  common names); if it has no clear banned/active field, the result is
+  Unknown — the app does not guess.
 
 ## The app
 
@@ -99,8 +125,8 @@ Rejected — Permanent Ban / In Review / No Appeal Opened / Active / Unknown.
   (`android/app/src/main/assets/ghost/index.html`, inline CSS/JS), loaded
   from `file:///android_asset/ghost/index.html` — it works offline.
   Only the checker call goes out, over HTTPS. No cleartext traffic.
-- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.1`,
-  versionCode `2`, minSdk 24, targetSdk 35.
+- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.3`,
+  versionCode `4`, minSdk 24, targetSdk 35.
 - In-app updater: checks the latest GitHub release on launch (silent
   unless an update exists), one-tap Update downloads the APK and opens the
   installer. `build-apk.yml` publishes a release (`vX.Y.Z`, asset
@@ -177,6 +203,18 @@ record the certificate fingerprint here.
 - **API — why it was not in:** (1) the app sent `Authorization: Bearer`, Malvryx requires the **`X-API-Key` header** (verified live: 401 "API key required — provide X-API-Key header"); (2) the app tried `phoneNumber` first, the real param is **`phone`** with the `+` (e.g. `+2348055714323`, from Malvryx's own docs data). Both fixed; check path proven with a stubbed fetch. **No Malvryx key exists yet** — signup needs a live browser + email verification, which a background agent cannot do. Mrai's one step: sign up at https://apis.malvryx.dev (Google login, verify email — free key is auto-generated, 50/day, no card), then in the app tap the spiral → Settings → paste the key → Save key. No key is embedded in the app or the repo.
 - All 17 buttons audited in headless Chromium: 38/38 checks passed, zero console errors. See `UI_CHECK.md`.
 
+## APK — v1.0.2 (debug, Mrai's feedback)
+
+- File: `~/workspace/your_files/Ghost-1.0.2.apk` — **5,716,084 bytes (5.5 MB)**,
+  SHA-256 `25d52132bd4ca064c641cb9a7c7225bd50280c328aee98315c058d11af88ebf1`.
+- Verified: apksigner v1+v2+v3 true (min-sdk 21 check), aapt: package
+  `app.mrai.ghost`, versionCode `3`, versionName `1.0.2`, minSdk 24 / targetSdk 35.
+- Build: Actions run `47550845497`, conclusion `success`; release `v1.0.2`
+  (commit `9987c7ab`). Debug-signed on a fresh runner key, so it will NOT
+  install over v1.0.1 — uninstall v1.0.1 first. The one-stable-key decision
+  (Buddy keystore vs fresh Ghost key) still matters for v1.0.3+.
+- Install with Universal Installer first, as before.
+
 ## APK — v1.0.1 (debug, install fix)
 
 - **Why:** v1.0.0 downloaded fine on Mrai's A06 but the installer said
@@ -219,3 +257,45 @@ record the certificate fingerprint here.
   Installer does not appear in "Open with" on his phone (known quirk,
   18 Nov 2026). v1.0.0 was never installed, so there is no old copy
   to uninstall first.
+
+## v1.0.3 — Malvryx key embedded as the default (5 Dec 2026, ~21:56 WAT)
+
+- **The key:** Mrai asked for it; the browser signed up at
+  apis.malvryx.dev with his Google login (account
+  even.mrai.uses.gmail@gmail.com, Free $0/month, 50 checks/day, key
+  label "wp-ban-checker", created 5 Dec 2026). The key value is
+  **never in this README, in any commit message, or in the public repo
+  source** — it was stored as the `MALVRYX_API_KEY` GitHub Actions
+  repo secret and is injected at build time into `BuildConfig`
+  (`build.gradle.kts` reads `MALVRYX_API_KEY` from the environment;
+  the workflow passes the secret to the Gradle step). The key IS in
+  the built APK (unavoidable for an embedded default) — free tier,
+  shared 50/day quota, rotatable from the Malvryx dashboard.
+- **How the default works:** `GhostBridge.getDefaultKey()` returns
+  `BuildConfig.MALVRYX_API_KEY`. The web UI uses it only when no key
+  is saved and the user has not opted out. Settings still lets the
+  user paste their own key (overrides the built-in one) or Clear key
+  (sets an opt-out flag, so live checks turn off entirely until a key
+  is saved again). The key is never shown on screen.
+- **Live test (5 Dec 2026, curl, real key):** `GET
+  …/wp-ban-checker?phone=%2B2348108137910` with `X-API-Key` → key
+  ACCEPTED, but the checker backend answered `SERVICE_ERROR`
+  ("WhatsApp checker service is unavailable — try again later").
+  `?phone=2348108137910` (no +) → `INVALID_FORMAT`;
+  `?phoneNumber=…` → `MISSING_PHONE`. The app now maps all three
+  codes explicitly (see "Checker honesty") and the `phoneNumber`
+  fallback is gone. `SERVICE_ERROR` is never treated as banned/active.
+  **So: the API is now IN, but Malvryx's checker service itself was
+  down at test time — a live check will report Unknown with "service
+  unavailable, try again later" until Malvryx brings it back.**
+- No UI / customisation change in this release, except the Settings
+  hint and About text now say the built-in key is the default.
+- APK details (SHA-256, fingerprint, Actions run) are filled in below
+  once the build lands.
+
+## APK — v1.0.3 (debug, Malvryx key as default)
+
+- File: `~/workspace/your_files/Ghost-1.0.3.apk` — size, SHA-256 and
+  certificate fingerprint to be recorded here after the build.
+- Install: uninstall v1.0.2 first (fresh debug key each build), then
+  install with Universal Installer first.

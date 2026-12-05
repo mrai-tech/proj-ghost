@@ -47,9 +47,23 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getVersion(): String = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.2"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.3"
         } catch (_: Exception) {
-            "1.0.2"
+            "1.0.3"
+        }
+
+        /**
+         * Built-in default Malvryx key (v1.0.3): injected at build time
+         * from the MALVRYX_API_KEY Actions secret into BuildConfig.
+         * Empty when the build had no secret. The web UI uses it only
+         * when the user has saved no key of their own and has not
+         * opted out in Settings.
+         */
+        @JavascriptInterface
+        fun getDefaultKey(): String = try {
+            BuildConfig.MALVRYX_API_KEY
+        } catch (_: Exception) {
+            ""
         }
     }
 
