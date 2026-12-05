@@ -28,7 +28,7 @@ android {
         // baron0.com, so the built-in default may be wrong until the exact
         // key is pasted in Settings - the app falls back to Malvryx.
         val baronKey = System.getenv("BARON_API_KEY") ?: ""
-        buildConfigField("String", "BARON_API_KEY", "\"${baronKey.replace("\\", "\\\\").replace("\"", "\\\"")}\")
+        buildConfigField("String", "BARON_API_KEY", "\"${baronKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }
 
     // v1.0.0 shipped with v1 signing OFF (AGP default for the debug key),
