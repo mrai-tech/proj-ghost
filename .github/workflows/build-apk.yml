@@ -71,6 +71,10 @@ jobs:
           "$BT/zipalign" -c -v 4 "$APK" | tail -3
           "$BT/apksigner" verify --verbose "$APK"
           "$BT/apksigner" verify --verbose "$APK" | grep -q "Verifies" || exit 1
+          # Plain verify reports v1 false when minSdk is 24 (v1 is not
+          # applicable at that API level) even when a valid v1 signature
+          # IS present, so check v1 explicitly at API 21 too.
+          "$BT/apksigner" verify --verbose --min-sdk-version 21 "$APK" | grep -q "Verified using v1 scheme (JAR signing): true" || exit 1
           "$BT/aapt" dump badging "$APK" | grep -E "package:|sdkVersion|targetSdkVersion|application-label"
 
       - name: Upload APK
