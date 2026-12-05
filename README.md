@@ -181,10 +181,33 @@ record the certificate fingerprint here.
   8.5.2's SigningConfig has v1/v2 toggles but no v3 toggle — two failed
   builds proved it), using the standard Android debug key. No UI,
   checker or customisation change in this release.
-- File: `~/workspace/your_files/Ghost-1.0.1.apk` — size + SHA-256 to be
-  recorded here once the Actions build lands (see below).
-- Certificate (debug, GitHub runner key): SHA-256 to be recorded here.
+- File: `~/workspace/your_files/Ghost-1.0.1.apk` — **5,716,084 bytes
+  (5.5 MB)**, SHA-256
+  `9e56a92df9fa4695ffaf1b96cab757759e6f9bc801ef99b59b0a98c4d167c2f5`,
+  downloaded from the Actions artifact of run `47546058255`
+  (commit `0eda4b8d`, conclusion `success`; release `v1.0.1`).
+- Certificate (debug, GitHub runner key):
+  SHA-256 `cd2f1f3be965e70b1cb35e8c1fce4c02f65e92290575a8b0f6eaed3c8fce1f73`,
+  SHA-1 `9ba76e5efc47e1d05c29941413ec3888c75decfd`.
+  Note: the runner generates a fresh debug keystore on every build, so
+  this fingerprint differs from v1.0.0's (`F772BBE1…`) and will differ
+  again on the next debug build — another reason the one-stable-key
+  decision (Buddy keystore vs fresh Ghost key) still matters for v1.0.2+.
+- Verified on this VM: `apksigner verify` exit 0, v2 TRUE, v3 TRUE,
+  zipalign OK, `jarsigner -verify` = "jar verified", aapt badging =
+  `app.mrai.ghost`, versionCode `2`, versionName `1.0.1`, sdk 24,
+  target 35, label "Proj Ghost".
+- **v1, read carefully:** plain `apksigner verify --verbose` reports
+  "v1 scheme: false" — that is a reporting artifact, NOT a missing
+  signature. apksigner's default check uses the manifest minSdk (24),
+  for which v1 is inapplicable. Verified as API 21, v1 is **TRUE**
+  (v2 TRUE, v3 TRUE), and `jarsigner -verify` confirms the JAR
+  signature. The real v1.0.0 defect was worse: v1.0.0 had **no JAR
+  signature at all** ("Missing META-INF/MANIFEST.MF" at API 21).
+  The workflow now gates on the API-21 v1 check, so this cannot
+  silently regress.
 - Install on the A06: open the APK with **Universal Installer**
   (orange icon, `app.pwhs.universalinstaller`) — the stock Package
   Installer does not appear in "Open with" on his phone (known quirk,
-  18 Nov 2026).
+  18 Nov 2026). v1.0.0 was never installed, so there is no old copy
+  to uninstall first.
