@@ -53,3 +53,26 @@ Headless Chromium, 390×844, full button audit. **38/38 checks passed, zero cons
    - The app tried `phoneNumber` first; Malvryx's own docs data says the real param is **`phone`** (query, required, e.g. `+2348055714323`). The app now calls `?phone=%2B<digits>` first, `phoneNumber` only as a 400/422 fallback.
    - **No key exists yet, so no live Malvryx check has been run against a real number.** Signup needs a live browser + email verification (sign up at apis.malvryx.dev, verify email, key is auto-generated) — a generic subagent cannot do that step. No key was faked, none is embedded, no repo secret was set. Mrai's one step: sign up, paste the key in the app (logo → Settings → Malvryx API key → Save key).
    - Check path proven end-to-end with a stubbed fetch: request `GET …/wp-ban-checker?phone=%2B2348108137910` with `X-API-Key: TESTKEY123`, fake reply `{banned:true, ban_type:"perma_ban", violation:"Not allowed to use WhatsApp"}` → result "Banned", Ban type perma_ban, "By Mrai". Screenshots: `docs/ui-check/ghost-v3-1-home.png` … `ghost-v3-5-result.png`.
+
+
+## Re-check v1.0.3 — Malvryx key as default (5 Dec 2026, ~21:56 WAT)
+
+Headless Chromium, 390×844, GhostBridge mocked (getDefaultKey returns a
+fake TESTDEFAULTKEY — never the real key) and fetch stubbed to return the
+exact live SERVICE_ERROR reply. **24/24 checks passed, zero console/page
+errors.**
+
+1. Home shows "Mrai's built-in Malvryx key is active"; no Settings/History
+   buttons on the home screen; home fits 390×844 with no scroll.
+2. Logo menu opens; Settings shows the built-in key state; Back returns.
+3. Custom cc round-trip still good: save 234 → home cc 234; Reset → 62.
+4. Full flow `+62 810 813 7910` → confirm → Yes → stubbed SERVICE_ERROR:
+   verdict Unknown, source "Malvryx — checker service unavailable", note
+   "try again later", status box Unknown, and the fetch really used
+   `?phone=%2B628108137910` with the default key header.
+5. Clear key (opt-out): live checks off, next check makes no fetch at all,
+   source "No API key — no live check made".
+6. Saving an own key overrides the built-in one ("Your own Malvryx API
+   key is saved…").
+
+Screenshots: `docs/ui-check/ghost-v4-1-home.png` … `ghost-v4-6-result-nokey.png`.

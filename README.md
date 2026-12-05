@@ -290,12 +290,31 @@ record the certificate fingerprint here.
   unavailable, try again later" until Malvryx brings it back.**
 - No UI / customisation change in this release, except the Settings
   hint and About text now say the built-in key is the default.
-- APK details (SHA-256, fingerprint, Actions run) are filled in below
-  once the build lands.
+- **UI re-check (headless Chromium, 390×844, 5 Dec 2026): 24/24 checks
+  passed, zero console/page errors** — built-in key active on home,
+  logo menu opens, Settings shows the built-in state, custom cc 234
+  sticks and Reset returns to 62, full flow with a stubbed
+  `SERVICE_ERROR` reply shows Unknown with source "Malvryx — checker
+  service unavailable" and the fetch used `?phone=%2B628108137910`
+  with the default key, Clear key turns live checks off (no fetch,
+  source "No API key — no live check made"), saving an own key
+  overrides the built-in one. Screenshots:
+  `docs/ui-check/ghost-v4-*.png`. See `UI_CHECK.md`.
 
 ## APK — v1.0.3 (debug, Malvryx key as default)
 
-- File: `~/workspace/your_files/Ghost-1.0.3.apk` — size, SHA-256 and
-  certificate fingerprint to be recorded here after the build.
-- Install: uninstall v1.0.2 first (fresh debug key each build), then
-  install with Universal Installer first.
+- File: `~/workspace/your_files/Ghost-1.0.3.apk` — **5,716,084 bytes
+  (5.5 MB)**, SHA-256
+  `416485acd2a6a564ebd429d0db6431e150626a71554e038fb68c7717b846672c`.
+- Verified: `apksigner verify` v1+v2+v3 true (min-sdk 21 check),
+  zipaligned; aapt: package `app.mrai.ghost`, versionCode `4`,
+  versionName `1.0.3`, minSdk 24 / targetSdk 35.
+- Certificate (debug, GitHub runner key):
+  SHA-256 `cfeb4f401a7d6b846fb056c0e7f0fd0000e5b34d9c3b4f64bf21202a64be8021`.
+  Fresh runner key again — it will NOT install over v1.0.2.
+- Build: Actions run `47568671323`, conclusion `success`
+  (commit `2c265733`); release `v1.0.3`. The key's presence in the
+  built APK was verified on this VM (present in `classes4.dex` —
+  BuildConfig — checked by byte search, value never printed).
+- Install: uninstall v1.0.2 first, then install with Universal
+  Installer first.
