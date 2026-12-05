@@ -35,6 +35,29 @@ jobs:
         working-directory: android
         run: gradle assembleDebug --stacktrace
 
+      # Sign explicitly: AGP 8.5.2 has no v3 toggle in SigningConfig, and
+      # its debug signing shipped v1 off in v1.0.0. apksigner turns all
+      # three schemes on with the standard Android debug key.
+      - name: Sign APK (v1+v2+v3)
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -f "$KEYSTORE" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -keystore "$KEYSTORE" -storepass android \
+              -alias androiddebugkey -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000 -noprompt
+          fi
+          "$BT/zipalign" -f 4 "$APK" "$APK.aligned"
+          mv "$APK.aligned" "$APK"
+          "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android \
+            --ks-key-alias androiddebugkey --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true \
+            --v3-signing-enabled true --out "$APK.signed" "$APK"
+          mv "$APK.signed" "$APK"
+
       # v1.0.0 was rejected on Mrai's A06 ("package appears to be invalid")
       # with v1 signing off. Fail the build here unless v1+v2 are both on
       # and the APK is zipaligned, so a bad package never ships again.

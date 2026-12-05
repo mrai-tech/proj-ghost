@@ -17,18 +17,13 @@ android {
 
     // v1.0.0 shipped with v1 signing OFF (AGP default for the debug key),
     // and Mrai's A06 rejected it as "package appears to be invalid".
-    // v1.0.1 signs with v1 + v2 + v3 all enabled, and zipalign on.
-    signingConfigs {
-        getByName("debug") {
-            isV1SigningEnabled = true
-            isV2SigningEnabled = true
-            isV3SigningEnabled = true
-        }
-    }
-
+    // v1.0.1 does NOT sign in Gradle: AGP 8.5.2's SigningConfig has
+    // isV1/isV2 toggles but no v3 toggle, so the workflow signs the APK
+    // explicitly with apksigner (v1 + v2 + v3 all on) after zipalign.
+    // See .github/workflows/build-apk.yml, step "Sign APK (v1+v2+v3)".
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = null
             isZipAlignEnabled = true
         }
         release {

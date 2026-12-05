@@ -174,11 +174,13 @@ record the certificate fingerprint here.
 - **Why:** v1.0.0 downloaded fine on Mrai's A06 but the installer said
   "App not installed as package appears to be invalid". The v1.0.0 APK
   verified clean on this VM (`apksigner verify` exit 0, v2 TRUE) but had
-  **v1 signing FALSE** (AGP default for the debug key). v1.0.1 enables
-  full signing — v1 + v2 + v3 — on the debug signing config, zipalign on,
-  and the workflow now fails the build unless `apksigner verify` shows
-  v1+v2 true and zipalign checks out. No UI, checker or customisation
-  change in this release.
+  **v1 signing FALSE** (AGP default for the debug key). v1.0.1 signs with
+  v1 + v2 + v3 all on, zipalign on, and the workflow now fails the build
+  unless `apksigner verify` shows v1+v2 true and zipalign checks out.
+  Signing is done explicitly with `apksigner` in the workflow (AGP
+  8.5.2's SigningConfig has v1/v2 toggles but no v3 toggle — two failed
+  builds proved it), using the standard Android debug key. No UI,
+  checker or customisation change in this release.
 - File: `~/workspace/your_files/Ghost-1.0.1.apk` — size + SHA-256 to be
   recorded here once the Actions build lands (see below).
 - Certificate (debug, GitHub runner key): SHA-256 to be recorded here.
