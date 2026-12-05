@@ -40,7 +40,10 @@ jobs:
       # three schemes on with the standard Android debug key.
       - name: Sign APK (v1+v2+v3)
         run: |
+          # Unsigned debug builds come out as app-debug-unsigned.apk.
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK" ]; then APK="android/app/build/outputs/apk/debug/app-debug-unsigned.apk"; fi
+          OUT="android/app/build/outputs/apk/debug/app-debug.apk"
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           KEYSTORE="$HOME/.android/debug.keystore"
           if [ ! -f "$KEYSTORE" ]; then
@@ -56,7 +59,7 @@ jobs:
             --ks-key-alias androiddebugkey --key-pass pass:android \
             --v1-signing-enabled true --v2-signing-enabled true \
             --v3-signing-enabled true --out "$APK.signed" "$APK"
-          mv "$APK.signed" "$APK"
+          mv "$APK.signed" "$OUT"
 
       # v1.0.0 was rejected on Mrai's A06 ("package appears to be invalid")
       # with v1 signing off. Fail the build here unless v1+v2 are both on
