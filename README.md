@@ -155,8 +155,16 @@ record the certificate fingerprint here.
 
 ## APK — v1.0.0 (debug)
 
-- File: `~/workspace/your_files/Ghost-1.0.0.apk` (see release note for size
-  and certificate fingerprint once the Actions build lands).
+- File: `~/workspace/your_files/Ghost-1.0.0.apk` — **5,636,917 bytes
+  (5.4 MB)**, downloaded from the `v1.0.0` GitHub release.
+- Verified with androguard: package `app.mrai.ghost`, versionName `1.0.0`,
+  versionCode `1`, app name "Proj Ghost", APK validates.
+- Certificate (debug, GitHub runner key):
+  SHA-256 `F772BBE15A9D591F8A1F5F061ACD172E6C4646C8E850B8CEE572DE5F4A360605`,
+  SHA-1 `5523EE91B0D99CC646ABCA9107B5B5538DF742E7`.
+- Repo: https://github.com/mrai-tech/proj-ghost — Actions run
+  `47537415304`, conclusion `success`; release `v1.0.0`, asset
+  `app-debug.apk`.
 - This v1.0.0 is a **debug** build — the GitHub runner signs it with a
   throwaway debug key, so a later release build will NOT install over it
   (uninstall first). The one-stable-key decision stays open for v1.0.1.

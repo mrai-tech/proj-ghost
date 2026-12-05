@@ -24,3 +24,17 @@ Phone grouping fixed after first pass: `857 047 1234` (was `857 047 123 4`).
 What was NOT verified live: a real Malvryx check (no API key exists yet),
 and the Android APK itself (Gradle cannot run on this VM — the GitHub
 Actions build is the build route; see README).
+
+
+## Re-check after customisation (5 Dec 2026, ~16:30 WAT)
+
+Re-rendered after the Settings customisation was added, same headless
+Chromium flow: Settings shows all five custom fields with the right
+defaults (PROJ GHOST BOT / BAN BY MRAI / REVENGE… — MRAI / Mrai / 62);
+"Save custom" reports "Custom look saved — it shows everywhere now" and
+the header updates to BAN BY MRAI; confirm shows `+62 857 047 1234`;
+YES with no key → "ban status is unknown", status "Unknown", "Banned by"
+row "—" (not banned, so no attribution). Console/page errors: **none**.
+Screenshots: `docs/ui-check/ghost-v2-1-input.png`,
+`ghost-v2-2-settings.png`, `ghost-v2-3-confirm.png`,
+`ghost-v2-4-result.png`.
