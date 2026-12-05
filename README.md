@@ -387,6 +387,27 @@ record the certificate fingerprint here.
   Side-by-side comparisons against Mrai's original screenshots:
   `docs/ui-check/ghost-v5-compare-*.png`. See `UI_CHECK.md`.
 
+## APK — v1.0.4 (debug, Baron primary + exact theme)
+
+- File: `~/workspace/your_files/Ghost-1.0.4.apk` — **5,720,180 bytes
+  (5.5 MB)**, SHA-256
+  `e9e854b433ba988092e707da80f5ad24ea2a065f9358a71515b913eeaf02c312`.
+- Verified: `apksigner verify` v1+v2+v3 true (min-sdk 21 check),
+  zipaligned; aapt: package `app.mrai.ghost`, versionCode `5`,
+  versionName `1.0.4`, minSdk 24 / targetSdk 35.
+- Certificate (debug, GitHub runner key):
+  SHA-256 `50091dc3acf7ffcf380c7d630d9e9ae0480767795acafa3f26f46d106a962c87`.
+  Fresh runner key again — it will NOT install over v1.0.3.
+- Build: Actions run `47579277725`, conclusion `success`
+  (commits `fe27f56a` + `370a9632` — the second fixes a missing quote
+  in the BARON_API_KEY buildConfigField that failed the first build);
+  release `v1.0.4`. The Baron key's presence in the built APK was
+  verified on this VM (present in `classes4.dex` — BuildConfig —
+  checked by byte search, value never printed). The Malvryx key is
+  also still embedded as the fallback default.
+- Install: uninstall v1.0.3 first, then install with Universal
+  Installer first.
+
 ## APK — v1.0.3 (debug, Malvryx key as default)
 
 - File: `~/workspace/your_files/Ghost-1.0.3.apk` — **5,716,084 bytes
