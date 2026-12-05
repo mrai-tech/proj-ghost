@@ -1,0 +1,162 @@
+# Proj Ghost v1.0.0
+
+WhatsApp ban checker for Android, in the Ghost theme from Mrai's screenshots.
+A checker, not a ban tool — it only reports what the checker API returns.
+
+## Theme (exact, from the screenshots)
+
+- Background: near-black deep purple, `#060113` → `#241B2D` / `#2D2434`,
+  white halftone dot texture fading in and out + thin horizontal scanlines.
+  Recreated in CSS/SVG in `android/app/src/main/assets/ghost/index.html` —
+  not a plain solid colour, and not a screenshot of the original.
+- Top centre: white spiral/swirl logo (SVG, also the launcher icon).
+- Cards: dark transparent, thin white border, ~28px rounded corners,
+  white serif caps text (`CLOSE | NEXT`, `PROJ GHOST BOT`).
+- Input: `+62` country-code field + number field, both underlined.
+- Confirm: `+62 857 047… is this the correct number?` — `EDIT | YES`.
+- Result: verdict in monospace + full details, `EXIT | SUPPORT`.
+- Serif caps for buttons, monospace for numbers / result body.
+
+## Screens / flow
+
+1. **Enter** — country code + number, optional "Note / Reported by" field.
+2. **Confirm** — "is this the correct number?" EDIT / YES.
+3. **Checking** — live check runs.
+4. **Result** — verdict + details (below) + appeal-status box + SUPPORT
+   (official appeal route only: WhatsApp → Settings → Help → Contact Us,
+   or in-app "Request a review"). EXIT returns to the start.
+5. **Settings** — Malvryx API key, history clear, and full customisation
+   (see below). **History** — past checks from this app only; tap one to
+   re-check it.
+
+## Customisation — everything, like Baron's checker
+
+All stored on this phone only (SharedPreferences `proj-ghost`), applied
+live everywhere in the app:
+
+- **App title** — default `PROJ GHOST BOT`
+- **Header line** — default `BAN BY MRAI`
+- **Footer line** — default `REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI`
+- **Banned by** — default `Mrai`; shown on a banned result as `By Mrai`
+  and in the result details as the "Banned by" row. This is Mrai's own
+  attribution, not a WhatsApp verdict.
+- **Default country code** — default `62`
+- **Note / Reported by** — optional per-check user note, always labelled
+  "User note — not WhatsApp".
+
+Settings → "Save custom" applies them, "Reset" restores the Ghost defaults.
+No custom reason is ever shown as a WhatsApp reason — a custom note is
+only ever a user note.
+
+## Result details (Banchecker fields)
+
+Phone, Ban type (`hard_ban` / `perma_ban`), Violation, Category, Appeal, EU,
+Banned at, Appeal filed, Checked at, Source — plus an appeal-status box:
+Rejected — Permanent Ban / In Review / No Appeal Opened / Active / Unknown.
+
+## Checker honesty — read this before trusting a result
+
+- **Live source:** Malvryx wp-ban-checker,
+  `GET https://apis.malvryx.dev/api/tools/wp-ban-checker`, auth required.
+  Free plan: 50 checks/day, 5/min, no card. Get a key at
+  https://apishare.malvryx.dev/tools/wp-ban-checker and paste it in
+  Settings in the app.
+- **No key = Unknown, never faked.** With no key saved the app makes no
+  check and reports Unknown, with Banned at / Appeal filed as "—".
+- **Live source is Malvryx, not Baron's app.** Baron's BanChecker APK
+  (v2.1.2, 2026-10-20) was downloaded from his public Apache-2.0
+  distribution repo `7ucg/bannchecker-apk` and inspected 5 Dec 2026:
+  the repo is **APK-distribution only — no source code** (root holds only
+  `Apks/`, `releases/`, `CHANGELOG.md`, `LICENSE`, `README.md`). The APK
+  itself is a Flutter app that checks over a **socket / Signal-protocol
+  session** (`BanCheckService`, `BanCheckSockResult`, bundled
+  `libsignal` Rust library) plus an optional **Panel API key with a
+  daily quota** — there is **no public HTTP endpoint in it to reuse**
+  (no URL in the app binary's strings; the panel host is not published
+  in plain text). So no Baron endpoint was wired in, and no Baron code,
+  assets or branding were copied. Malvryx is the live checker.
+- **No free public API returns a ban date, time, or reason** — WhatsApp
+  does not publish them. "Banned at" in this app is the first time *this
+  app* saw the number banned (local history, `first_seen_banned_at`).
+  Violation / Category / Appeal / Appeal filed show "—" unless the
+  checker returns them. Add appeal dates from your own appeal reply.
+- **"Reason: fake currency By @elonaraclne" in the reference screenshot is
+  a custom note example, NOT a verified WhatsApp reason.** It is NOT
+  hardcoded anywhere in this app. The optional Note field is labelled
+  "User note — not WhatsApp" in the result.
+- The Malvryx API key is stored only on the phone (SharedPreferences
+  `proj-ghost`, key `malvryx_key`), via the `GhostBridge` JS interface.
+  Never logged, never committed to the repo, sent only to Malvryx.
+- Malvryx's public docs do not publish the exact response fields, so the
+  app parses defensively (banned / active / status under common names).
+  If the reply has no clear banned/active field, the result is Unknown —
+  the app does not guess. If the param name is wrong the app tries
+  `phoneNumber`, then `phone` once, then stops.
+
+## The app
+
+- Native Kotlin + WebView. The whole UI is a self-contained local web page
+  (`android/app/src/main/assets/ghost/index.html`, inline CSS/JS), loaded
+  from `file:///android_asset/ghost/index.html` — it works offline.
+  Only the checker call goes out, over HTTPS. No cleartext traffic.
+- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.0`,
+  versionCode `1`, minSdk 24, targetSdk 35.
+- In-app updater: checks the latest GitHub release on launch (silent
+  unless an update exists), one-tap Update downloads the APK and opens the
+  installer. `build-apk.yml` publishes a release (`vX.Y.Z`, asset
+  `app-debug.apk`) on every successful build.
+- Built by `.github/workflows/build-apk.yml` — Gradle 8.7, JDK 17,
+  `assembleDebug`. Gradle cannot run on this VM, so the GitHub Actions
+  build is the build route. Do not present a local build as the proof.
+
+## Build the APK (through git)
+
+1. Repo: `mrai-tech/proj-ghost` (public, created 5 Dec 2026 via the
+   custom.github token, https://github.com/mrai-tech/proj-ghost),
+   branch `main`. Push this project to it.
+2. Go to **Actions → Build APK → Run workflow** (or just push — it runs on push).
+3. Download the `proj-ghost-debug-apk` artifact, or the `v1.0.0` release
+   asset. Install it on Android. Debug APK is installable as-is.
+
+## Signing — OPEN, Mrai's call
+
+Mrai's standing rule (1 Dec 2026): **one signing key for all his apps** so
+every update installs over the last. This v1.0.0 is a **debug** build —
+the GitHub runner signs it with a throwaway debug key, so a later release
+build will NOT install over it (uninstall first, as with God's Eye
+v1.1.0 → v1.1.1). **Do not treat the debug certificate as the final key.**
+
+Open decision for Mrai: reuse the Buddy keystore (`mrai-buddy` alias,
+verified live, backup at `~/workspace/your_files/mrai-buddy-keystore-backup.zip`)
+as the one key for all apps, or create a fresh stable Ghost key and use it
+for every app from now on. Once he picks, wire it into `build-apk.yml`
+as GitHub secrets and switch the workflow to `assembleRelease`, then
+record the certificate fingerprint here.
+
+## What was verified
+
+- UI rendered live in headless Chromium (screenshots in the project
+  notes): input, confirm, and no-key result screens all render in the
+  Ghost theme; no-key check returns Unknown with "—" fields, nothing faked.
+  See `UI_CHECK.md`.
+- JS syntax-checked with `node --check`.
+- Baron's APK was downloaded (public Apache-2.0 distribution) and
+  inspected for its checker method only — see the Baron note under
+  "Checker honesty". No Baron code, assets or branding were copied into
+  this project.
+
+## Credits / field reference
+
+- Banchecker field set follows Baron's BanChecker (`7ucg/bannchecker-apk`,
+  Apache-2.0, v2.1.2, 2026-10-20) and his `7ucg/whatsapp-docs` WA Ban
+  System report. No Baron code or APK is in this project.
+- Live checker: Malvryx wp-ban-checker (free tier, see above).
+
+
+## APK — v1.0.0 (debug)
+
+- File: `~/workspace/your_files/Ghost-1.0.0.apk` (see release note for size
+  and certificate fingerprint once the Actions build lands).
+- This v1.0.0 is a **debug** build — the GitHub runner signs it with a
+  throwaway debug key, so a later release build will NOT install over it
+  (uninstall first). The one-stable-key decision stays open for v1.0.1.
