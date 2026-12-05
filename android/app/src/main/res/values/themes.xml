@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Proj Ghost: near-black deep purple, white on dark. -->
+    <style name="Theme.Ghost" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#E8E0F5</item>
+        <item name="colorPrimaryDark">#060113</item>
+        <item name="colorAccent">#E8E0F5</item>
+        <item name="android:statusBarColor">#060113</item>
+        <item name="android:navigationBarColor">#060113</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

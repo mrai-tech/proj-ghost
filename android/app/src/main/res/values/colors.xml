@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Proj Ghost palette — sampled from the screenshots. -->
+    <color name="ghost_bg">#060113</color>
+    <color name="ghost_deep">#241B2D</color>
+    <color name="ghost_mid">#2D2434</color>
+    <color name="ghost_ink">#F4F1FA</color>
+    <color name="ghost_dim">#CFC8DE</color>
+    <color name="ic_launcher_background">#060113</color>
+</resources>

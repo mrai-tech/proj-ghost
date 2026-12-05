@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proj Ghost</title>
+<style>
+  /* ============================================================
+     PROJ GHOST — exact theme from Mrai's screenshots
+     Background: near-black deep purple #060113 -> #241B2D / #2D2434
+     White halftone dot texture fading in/out + thin scanlines.
+     White spiral logo. Thin-white-border rounded cards (~28px).
+     Serif caps buttons, monospace body for numbers / results.
+     ============================================================ */
+  :root{
+    --bg0:#060113; --bg1:#12001f; --bg2:#241b2d; --bg3:#2d2434;
+    --ink:#f4f1fa; --ink-dim:#cfc8de; --line:rgba(255,255,255,.92);
+    --line-soft:rgba(255,255,255,.45);
+    --card:rgba(8,1,22,.58);
+    --serif:Georgia,'Times New Roman',serif;
+    --mono:'Courier New',ui-monospace,Menlo,monospace;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;min-height:100%;}
+  body{
+    background:
+      radial-gradient(120% 55% at 50% 0%, rgba(45,36,52,.85) 0%, rgba(18,0,31,.55) 42%, rgba(6,1,19,0) 78%),
+      radial-gradient(90% 40% at 50% 100%, rgba(36,27,45,.7) 0%, rgba(6,1,19,0) 70%),
+      linear-gradient(180deg,var(--bg2) 0%, var(--bg1) 34%, var(--bg0) 62%, #0a0216 100%);
+    color:var(--ink);
+    font-family:var(--serif);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  /* Halftone dots — two dot fields, fading in/out like the screenshot. */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      radial-gradient(rgba(255,255,255,.34) 1.1px, transparent 1.6px),
+      radial-gradient(rgba(255,255,255,.20) 1px, transparent 1.5px);
+    background-size:13px 13px, 9px 17px;
+    background-position:0 0, 5px 8px;
+    -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 30%, transparent 46%, #000 58%, #000 78%, transparent 96%);
+            mask-image:linear-gradient(180deg, transparent 0%, #000 12%, #000 30%, transparent 46%, #000 58%, #000 78%, transparent 96%);
+    opacity:.85;
+  }
+  /* Thin horizontal scanlines. */
+  body::after{
+    content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:repeating-linear-gradient(180deg, rgba(255,255,255,.05) 0 1px, transparent 1px 7px);
+    opacity:.7;
+  }
+  #app{position:relative; z-index:1; max-width:520px; margin:0 auto; padding:26px 18px 40px;}
+
+  /* ---- spiral logo ---- */
+  .logo{display:flex; justify-content:center; margin:6px 0 34px;}
+  .logo svg{width:74px; height:74px; filter:drop-shadow(0 0 6px rgba(255,255,255,.25));}
+
+  /* ---- cards ---- */
+  .card{
+    border:2px solid var(--line); border-radius:28px;
+    background:var(--card);
+    box-shadow:0 0 0 1px rgba(0,0,0,.4), inset 0 0 34px rgba(0,0,0,.35);
+    overflow:hidden; margin:0 auto 26px;
+  }
+  .card.narrow{max-width:420px;}
+  .split{display:flex; border-bottom:2px solid var(--line);}
+  .split button{
+    flex:1; background:transparent; border:0; color:var(--ink);
+    font-family:var(--serif); font-size:26px; letter-spacing:.14em;
+    padding:18px 6px 16px; cursor:pointer; text-transform:uppercase;
+  }
+  .split button:active{background:rgba(255,255,255,.10);}
+  .split button + button{border-left:2px solid var(--line);}
+  .split.bottom{border-bottom:0; border-top:2px solid var(--line);}
+  .cardtitle{
+    text-align:center; font-size:19px; letter-spacing:.22em;
+    padding:20px 12px 18px; color:var(--ink);
+  }
+  .cardbody{padding:22px 24px 24px;}
+  .mono{font-family:var(--mono);}
+  .big-number{
+    font-family:var(--serif); font-weight:700; font-size:30px;
+    letter-spacing:.02em; line-height:1.25; word-break:break-all;
+  }
+  .question{
+    font-family:var(--mono); font-size:21px; line-height:1.5;
+    margin-top:14px; color:var(--ink);
+  }
+  .verdict{font-family:var(--mono); font-size:20px; line-height:1.55;}
+  .verdict b{font-weight:700;}
+  .hint{font-family:var(--mono); font-size:14px; line-height:1.6; color:var(--ink-dim); margin-top:14px;}
+  .warn{font-family:var(--mono); font-size:14px; line-height:1.6; color:#ffd9d9; margin-top:14px;
+    border:1px dashed var(--line-soft); border-radius:12px; padding:10px 12px;}
+
+  /* ---- inputs ---- */
+  .inputs{display:flex; gap:18px; justify-content:center; padding:20px 22px 22px; align-items:flex-end;}
+  .inputs label{display:block; font-size:12px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:6px; text-align:center;}
+  .inputs input{
+    background:transparent; border:0; border-bottom:2px solid var(--line);
+    color:var(--ink); font-family:var(--serif); font-weight:700; font-size:28px;
+    text-align:center; padding:2px 4px 6px; outline:none; width:100%;
+  }
+  .inputs input::placeholder{color:rgba(244,241,250,.35);}
+  .cc{flex:0 0 92px;} .num{flex:1;}
+  .field{margin:0 0 16px;}
+  .field label{display:block; font-size:12px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:6px;}
+  .field input{
+    width:100%; background:transparent; border:0; border-bottom:2px solid var(--line);
+    color:var(--ink); font-family:var(--mono); font-size:16px; padding:6px 2px; outline:none;
+  }
+  .field input::placeholder{color:rgba(244,241,250,.35);}
+  .rowbtns{display:flex; gap:12px; margin-top:18px;}
+  .ghostbtn{
+    flex:1; background:transparent; border:2px solid var(--line); border-radius:16px;
+    color:var(--ink); font-family:var(--serif); font-size:17px; letter-spacing:.16em;
+    padding:12px 8px; cursor:pointer; text-transform:uppercase;
+  }
+  .ghostbtn:active{background:rgba(255,255,255,.10);}
+  .ghostbtn.small{font-size:13px; padding:9px 8px; flex:0 0 auto;}
+
+  /* ---- result details (Banchecker fields, Ghost theme) ---- */
+  .details{margin-top:20px; border-top:1px solid var(--line-soft); padding-top:6px;}
+  .details h3{
+    font-family:var(--serif); font-size:13px; letter-spacing:.3em; color:var(--ink-dim);
+    margin:12px 0 4px; font-weight:400;
+  }
+  .drow{display:flex; gap:10px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.14);
+    font-family:var(--mono); font-size:15px; line-height:1.45;}
+  .drow .k{flex:0 0 128px; color:var(--ink-dim);}
+  .drow .v{flex:1; word-break:break-word;}
+  .drow .v.unknown{color:var(--ink-dim);}
+  .statusbox{
+    margin-top:16px; border:2px solid var(--line); border-radius:16px; padding:14px 16px;
+    font-family:var(--mono); font-size:15px; line-height:1.5; text-align:center;
+  }
+  .statusbox b{display:block; font-size:17px; letter-spacing:.06em; margin-bottom:4px;}
+  .statusbox.banned{border-color:#ff8f8f;}
+  .statusbox.unknown{border-color:var(--line-soft);}
+
+  .topbar{display:flex; justify-content:space-between; align-items:center; margin:0 auto 14px; max-width:520px;}
+  .topbar button{background:transparent; border:0; color:var(--ink-dim); font-family:var(--serif);
+    font-size:13px; letter-spacing:.22em; cursor:pointer; padding:6px 2px;}
+  .topbar button:active{color:var(--ink);}
+  .hidden{display:none !important;}
+  .center{text-align:center;}
+  .spinner{font-family:var(--mono); font-size:15px; color:var(--ink-dim); text-align:center; padding:18px 0 6px;}
+  .history{margin-top:8px;}
+  .history h3{font-size:13px; letter-spacing:.3em; color:var(--ink-dim); font-weight:400; margin:0 0 8px;}
+  .hrow{display:flex; justify-content:space-between; gap:10px; font-family:var(--mono); font-size:14px;
+    padding:10px 2px; border-bottom:1px solid rgba(255,255,255,.14); cursor:pointer;}
+  .hrow:active{background:rgba(255,255,255,.06);}
+  .hrow .s{color:var(--ink-dim);}
+  .footer{ text-align:center; font-family:var(--mono); font-size:12px; color:var(--ink-dim); margin-top:26px; line-height:1.7;}
+  a{color:var(--ink);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="logo" aria-label="Ghost spiral">
+    <!-- white spiral, hand-drawn feel like the screenshot -->
+    <svg viewBox="0 0 100 100" fill="none" stroke="#f4f1fa" stroke-width="5" stroke-linecap="round">
+      <path d="M50 12 C70 12 84 26 84 46 C84 66 68 82 48 82 C28 82 14 66 14 46 C14 28 30 14 48 14 C64 14 76 26 76 42 C76 56 64 68 50 68 C38 68 28 58 28 46 C28 36 36 28 46 28 C54 28 60 34 60 42 C60 48 55 53 49 53 C44 53 40 49 40 44"/>
+      <path d="M50 6 L86 12 L94 48 L88 88 L50 96 L12 88 L6 48 L14 12 Z" stroke-width="3" opacity=".85"/>
+    </svg>
+  </div>
+
+  <!-- ============ SCREEN: ENTER NUMBER ============ -->
+  <section id="screen-input">
+    <div class="center" id="ghostHeader" style="font-family:var(--serif); font-size:17px; letter-spacing:.28em; margin:-8px 0 18px; color:var(--ink);">BAN BY MRAI</div>
+    <div class="card">
+      <div class="split">
+        <button type="button" id="btnClose">Close</button>
+        <button type="button" id="btnNext">Next</button>
+      </div>
+      <div class="cardtitle" id="appTitle">PROJ GHOST BOT</div>
+    </div>
+
+    <div class="card narrow">
+      <div class="inputs">
+        <div class="cc">
+          <label>COUNTRY</label>
+          <input id="cc" inputmode="numeric" value="62" maxlength="4" aria-label="Country code">
+        </div>
+        <div class="num">
+          <label>NUMBER</label>
+          <input id="number" inputmode="numeric" placeholder="857 047 ..." aria-label="Phone number">
+        </div>
+      </div>
+    </div>
+
+    <div class="card narrow"><div class="cardbody">
+      <div class="field">
+        <label>NOTE / REPORTED BY — OPTIONAL, YOUR NOTE ONLY</label>
+        <input id="note" placeholder="e.g. reported by a clan member…" maxlength="120">
+      </div>
+      <p class="hint">A note is never a WhatsApp verdict. It is only shown as
+      “User note”, next to the real check result.</p>
+      <div class="rowbtns">
+        <button class="ghostbtn" type="button" id="btnSettings">Settings</button>
+        <button class="ghostbtn" type="button" id="btnHistory">History</button>
+      </div>
+      <p class="hint" id="keyState">No Malvryx API key saved yet — checks will come back
+      Unknown, never faked. Add your key in Settings.</p>
+    </div></div>
+
+    <div class="card narrow hidden" id="historyCard"><div class="cardbody history" id="historyList"></div></div>
+  </section>
+
+  <!-- ============ SCREEN: CONFIRM ============ -->
+  <section id="screen-confirm" class="hidden">
+    <div class="card">
+      <div class="cardbody">
+        <div class="big-number" id="confirmNumber">+62 …</div>
+        <div class="question">is this the correct number?</div>
+      </div>
+      <div class="split bottom">
+        <button type="button" id="btnEdit">Edit</button>
+        <button type="button" id="btnYes">Yes</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: CHECKING ============ -->
+  <section id="screen-checking" class="hidden">
+    <div class="card"><div class="cardbody">
+      <div class="big-number center" id="checkingNumber">+62 …</div>
+      <div class="spinner" id="checkingText">checking…</div>
+    </div></div>
+  </section>
+
+  <!-- ============ SCREEN: RESULT ============ -->
+  <section id="screen-result" class="hidden">
+    <div class="card">
+      <div class="cardbody">
+        <div class="verdict" id="verdictText"></div>
+        <div id="userNoteBox" class="warn hidden"></div>
+
+        <div class="details">
+          <h3>DETAILS</h3>
+          <div class="drow"><span class="k">Phone</span><span class="v" id="dPhone">—</span></div>
+          <div class="drow"><span class="k">Ban type</span><span class="v unknown" id="dBanType">—</span></div>
+          <div class="drow"><span class="k">Violation</span><span class="v unknown" id="dViolation">—</span></div>
+          <div class="drow"><span class="k">Category</span><span class="v unknown" id="dCategory">—</span></div>
+          <div class="drow"><span class="k">Appeal</span><span class="v unknown" id="dAppeal">—</span></div>
+          <div class="drow"><span class="k">EU</span><span class="v unknown" id="dEu">—</span></div>
+          <div class="drow"><span class="k">Banned at</span><span class="v unknown" id="dBannedAt">—</span></div>
+          <div class="drow"><span class="k">Appeal filed</span><span class="v unknown" id="dAppealFiled">—</span></div>
+          <div class="drow"><span class="k">Checked at</span><span class="v" id="dCheckedAt">—</span></div>
+          <div class="drow"><span class="k">Source</span><span class="v" id="dSource">—</span></div>
+          <div class="drow"><span class="k">Banned by</span><span class="v" id="dBannedBy">—</span></div>
+        </div>
+
+        <div class="statusbox unknown" id="statusBox"><b id="statusTitle">Unknown</b><span id="statusSub"></span></div>
+        <p class="hint" id="honestyNote"></p>
+      </div>
+      <div class="split bottom">
+        <button type="button" id="btnExit">Exit</button>
+        <button type="button" id="btnSupport">Support</button>
+      </div>
+    </div>
+
+    <div class="card narrow hidden" id="supportCard"><div class="cardbody">
+      <p class="hint" style="margin-top:0">To appeal a real WhatsApp ban, use the
+      official route only — in WhatsApp: <b>Settings → Help → Contact Us</b>,
+      or the in-app “Request a review” on the ban screen. Email support is no
+      longer monitored by WhatsApp. Proj Ghost cannot file an appeal for you,
+      and it cannot unban a number.</p>
+      <div class="rowbtns"><button class="ghostbtn" type="button" id="btnSupportClose">Close</button></div>
+    </div></div>
+  </section>
+
+  <!-- ============ SETTINGS (API key) ============ -->
+  <section id="screen-settings" class="hidden">
+    <div class="card"><div class="cardbody">
+      <div class="cardtitle" style="padding-top:0">SETTINGS</div>
+      <div class="field">
+        <label>MALVRYX API KEY</label>
+        <input id="apiKey" type="password" placeholder="paste your Malvryx key here" autocomplete="off">
+      </div>
+      <p class="hint">Free plan: 50 checks/day, 5/min, no card.
+      Get a key at <a href="https://apishare.malvryx.dev/tools/wp-ban-checker" target="_blank" rel="noopener">apishare.malvryx.dev/tools/wp-ban-checker</a>.
+      The key is stored only on this phone (SharedPreferences), never logged
+      and never sent anywhere except the Malvryx check call.</p>
+      <p class="hint">Checker endpoint: <span class="mono">GET https://apis.malvryx.dev/api/tools/wp-ban-checker</span></p>
+      <div class="cardtitle" style="padding-top:8px">CUSTOMISE</div>
+      <p class="hint">Everything below is yours — it is stored on this phone only and shows up everywhere in the app, just like Baron's checker lets you restyle it.</p>
+      <div class="field"><label>APP TITLE</label><input id="setTitle" maxlength="40" placeholder="PROJ GHOST BOT"></div>
+      <div class="field"><label>HEADER LINE</label><input id="setHeader" maxlength="60" placeholder="BAN BY MRAI"></div>
+      <div class="field"><label>FOOTER LINE</label><input id="setFooter" maxlength="90" placeholder="REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI"></div>
+      <div class="field"><label>BANNED BY (NAME ON RESULTS)</label><input id="setBannedBy" maxlength="40" placeholder="Mrai"></div>
+      <div class="field"><label>DEFAULT COUNTRY CODE</label><input id="setCc" inputmode="numeric" maxlength="4" placeholder="62"></div>
+      <div class="rowbtns">
+        <button class="ghostbtn" type="button" id="btnSaveCustom">Save custom</button>
+        <button class="ghostbtn" type="button" id="btnResetCustom">Reset</button>
+      </div>
+      <div class="rowbtns">
+        <button class="ghostbtn" type="button" id="btnSaveKey">Save key</button>
+        <button class="ghostbtn" type="button" id="btnClearKey">Clear key</button>
+      </div>
+      <div class="rowbtns">
+        <button class="ghostbtn" type="button" id="btnBackSettings">Back</button>
+        <button class="ghostbtn" type="button" id="btnClearHistory">Clear history</button>
+      </div>
+      <p class="hint" id="settingsMsg"></p>
+    </div></div>
+  </section>
+
+  <div class="topbar">
+    <button type="button" id="lnkAbout">PROJ GHOST v1.0.0</button>
+    <button type="button" id="lnkSettings2">API KEY</button>
+  </div>
+  <div class="footer"><span id="ghostFooter">REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI</span><br>
+  PROJ GHOST — a checker, not a ban tool. It only reports what the checker API returns. Unknown means unknown.</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var MALVRYX_URL = "https://apis.malvryx.dev/api/tools/wp-ban-checker";
+  var bridge = window.GhostBridge || null;
+
+  /* ---------- storage: Android SharedPreferences via bridge, else localStorage ---------- */
+  var store = {
+    get: function(k, d){
+      try{ if(bridge) { var v = bridge.getPref(k); return (v===null||v===undefined||v==="") ? d : v; } }catch(e){}
+      try{ var v2 = localStorage.getItem("ghost:"+k); return v2===null ? d : v2; }catch(e){ return d; }
+    },
+    set: function(k, v){
+      try{ if(bridge) { bridge.setPref(k, String(v)); return; } }catch(e){}
+      try{ localStorage.setItem("ghost:"+k, String(v)); }catch(e){}
+    },
+    del: function(k){
+      try{ if(bridge) { bridge.setPref(k, ""); return; } }catch(e){}
+      try{ localStorage.removeItem("ghost:"+k); }catch(e){}
+    }
+  };
+  function getHistory(){
+    try{ return JSON.parse(store.get("history","[]")) || []; }catch(e){ return []; }
+  }
+  function saveHistory(list){ store.set("history", JSON.stringify(list.slice(0,50))); }
+  function recordHistory(phone, status){
+    var list = getHistory();
+    var now = new Date();
+    var found = null;
+    for(var i=0;i<list.length;i++){ if(list[i].phone===phone){ found=list[i]; break; } }
+    if(!found){ found = {phone:phone, first_seen_banned_at:null, last_checked_at:null, last_status:"unknown"}; list.unshift(found); }
+    found.last_checked_at = now.toISOString();
+    found.last_status = status;
+    if(status==="banned" && !found.first_seen_banned_at){ found.first_seen_banned_at = now.toISOString(); }
+    saveHistory(list);
+    return found;
+  }
+  function firstSeen(phone){
+    var list = getHistory();
+    for(var i=0;i<list.length;i++){ if(list[i].phone===phone) return list[i].first_seen_banned_at || null; }
+    return null;
+  }
+
+  /* ---------- helpers ---------- */
+  function $(id){ return document.getElementById(id); }
+  function show(id){
+    ["screen-input","screen-confirm","screen-checking","screen-result","screen-settings"].forEach(function(s){
+      $(s).classList.toggle("hidden", s!==id);
+    });
+    window.scrollTo(0,0);
+  }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function fmtDT(iso){
+    if(!iso) return "—";
+    try{
+      var d = new Date(iso);
+      var p = function(n){ return String(n).padStart(2,"0"); };
+      return p(d.getDate())+"."+p(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2)+" · "+p(d.getHours())+":"+p(d.getMinutes());
+    }catch(e){ return "—"; }
+  }
+  function fmtPhone(cc, num){
+    var n = String(num||"").replace(/\D/g,"");
+    if(n.charAt(0)==="0") n = n.slice(1);
+    // Group 3-3-rest (857 047 1234), never a trailing single digit.
+    var pretty = n.length > 6
+      ? n.slice(0,3) + " " + n.slice(3,6) + " " + n.slice(6)
+      : n.replace(/(\d{3})(?=\d)/g,"$1 ").trim();
+    return "+" + cc + " " + pretty;
+  }
+  function digits(cc, num){
+    var n = String(num||"").replace(/\D/g,"");
+    if(n.charAt(0)==="0") n = n.slice(1);
+    return String(cc).replace(/\D/g,"") + n;
+  }
+  /* ---------- customisation (everything, like Baron's checker) ---------- */
+  var CUSTOM_DEFAULTS = {title:"PROJ GHOST BOT", header:"BAN BY MRAI",
+    footer:"REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI",
+    bannedBy:"Mrai", cc:"62"};
+  function custom(k){ var v = store.get("custom_"+k, ""); return v==="" ? CUSTOM_DEFAULTS[k] : v; }
+  function applyCustom(){
+    var t = custom("title"), h = custom("header"), f = custom("footer");
+    var el;
+    if((el=$("appTitle"))) el.textContent = t;
+    if((el=$("ghostHeader"))) el.textContent = h;
+    if((el=$("ghostFooter"))) el.textContent = f;
+    if((el=$("cc")) && !el.value) el.value = custom("cc");
+    document.title = t;
+  }
+  function refreshKeyState(){
+    var k = store.get("malvryx_key","");
+    $("keyState").textContent = k
+      ? "Malvryx API key saved on this phone — live checks are on."
+      : "No Malvryx API key saved yet — checks will come back Unknown, never faked. Add your key in Settings.";
+    $("apiKey").value = k ? "••••••••••••••••" : "";
+  }
+
+  /* ---------- flow ---------- */
+  var current = {cc:"62", num:"", full:"", note:""};
+  function goConfirm(){
+    var cc = $("cc").value.replace(/\D/g,"") || custom("cc");
+    var num = $("number").value.replace(/\D/g,"");
+    if(num.length < 7){ alert("Enter a phone number first."); return; }
+    current = {cc:cc, num:num, full:fmtPhone(cc,num), note:$("note").value.trim()};
+    $("confirmNumber").textContent = current.full;
+    show("screen-confirm");
+  }
+  function goCheck(){
+    show("screen-checking");
+    $("checkingNumber").textContent = current.full;
+    $("checkingText").textContent = "checking…";
+    runCheck(current);
+  }
+
+  /* ---------- the check (honest: no key = Unknown, never faked) ---------- */
+  function runCheck(cur){
+    var key = store.get("malvryx_key","");
+    var phoneDigits = digits(cur.cc, cur.num);
+    var checkedAt = new Date().toISOString();
+    if(!key){
+      finish({
+        status:"unknown", banType:"—", violation:"—", category:"—",
+        appeal:"—", eu:"—", bannedAt:"—", appealFiled:"—",
+        checkedAt:checkedAt, source:"No API key — no live check made",
+        note:"No Malvryx API key is saved, so Proj Ghost made no check and guessed nothing. Add your free key in Settings, then check again."
+      });
+      return;
+    }
+    var tried = 0;
+    function attempt(param){
+      tried++;
+      var url = MALVRYX_URL + "?" + param + "=" + encodeURIComponent(phoneDigits);
+      fetch(url, {headers:{"Authorization":"Bearer "+key, "Accept":"application/json"}})
+      .then(function(r){ return r.text().then(function(t){ return {status:r.status, text:t}; }); })
+      .then(function(res){
+        var data = null;
+        try{ data = JSON.parse(res.text); }catch(e){ data = null; }
+        if((res.status===400 || res.status===422) && tried===1){
+          attempt("phone"); return; // one fallback for the param name
+        }
+        if(res.status===401 || res.status===403){
+          finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
+            bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Malvryx — key rejected ("+res.status+")",
+            note:"Malvryx rejected the saved API key ("+res.status+"). Check the key in Settings — Proj Ghost did not guess a result."});
+          return;
+        }
+        if(!data || res.status>=400){
+          finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
+            bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Malvryx — error "+res.status,
+            note:"Malvryx returned an error ("+res.status+") and Proj Ghost did not guess a result. Try again, or check the key in Settings."});
+          return;
+        }
+        finish(normalise(data, checkedAt));
+      })
+      .catch(function(){
+        finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
+          bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Malvryx — network error",
+          note:"The check could not reach Malvryx (no connection / blocked). No result was guessed — try again on a better connection."});
+      });
+    }
+    attempt("phoneNumber");
+  }
+
+  /* Malvryx's public docs do not publish the exact response fields, so parse
+     defensively: look for banned/active/status-style fields under any common name. */
+  function pick(o){
+    var keys = ["banned","is_banned","isBanned","ban","status","state","result","active","is_active","registered"];
+    for(var i=0;i<keys.length;i++){
+      if(o && o[keys[i]]!==undefined && o[keys[i]]!==null) return {k:keys[i], v:o[keys[i]]};
+    }
+    if(o && o.data && typeof o.data==="object") return pick(o.data);
+    return null;
+  }
+  function normalise(data, checkedAt){
+    var p = pick(data);
+    var raw = p ? String(p.v).toLowerCase() : "";
+    var status = "unknown";
+    if(raw==="true" || raw==="banned" || raw==="ban" || raw.indexOf("ban")===0) status = "banned";
+    else if(raw==="false" || raw==="active" || raw==="not_banned" || raw==="not banned") status = "active";
+    var seen = firstSeen(digits(current.cc, current.num));
+    return {
+      status:status,
+      banType: data.ban_type || data.banType || "—",
+      violation: data.violation || data.reason || "—",
+      category: data.category || "—",
+      appeal: data.appeal || "—",
+      eu: data.eu!==undefined ? String(data.eu) : "—",
+      bannedAt: (status==="banned" && seen) ? fmtDT(seen) : "—",
+      appealFiled: data.appeal_filed || data.appealFiled || "—",
+      checkedAt:checkedAt, source:"Malvryx wp-ban-checker",
+      note: status==="unknown"
+        ? "Malvryx answered, but its reply did not contain a clear banned/active field, so Proj Ghost reports Unknown instead of guessing. Raw reply was kept out of the screen — the status is what matters, and it is not known."
+        : (status==="banned"
+          ? "Banned at shows the first time THIS app saw this number banned — WhatsApp does not publish a ban date, so no date is invented. Violation / appeal fields come from the checker only; where it returns nothing, they show “—”."
+          : "This number looks active / registered to the checker right now. That is a right-now status, not a guarantee — re-check later if it matters.")
+    };
+  }
+
+  function finish(r){
+    var hist = recordHistory(digits(current.cc, current.num), r.status);
+    var full = current.full;
+    $("dPhone").textContent = full;
+    setField("dBanType", r.banType); setField("dViolation", r.violation);
+    setField("dCategory", r.category); setField("dAppeal", r.appeal); setField("dEu", r.eu);
+    setField("dBannedAt", r.bannedAt); setField("dAppealFiled", r.appealFiled);
+    $("dCheckedAt").textContent = fmtDT(r.checkedAt);
+    $("dSource").textContent = r.source;
+    $("dBannedBy").textContent = r.status==="banned" ? custom("bannedBy") : "—";
+    $("honestyNote").textContent = r.note || "";
+    var nb = $("userNoteBox");
+    if(current.note){ nb.classList.remove("hidden"); nb.innerHTML = "<b>User note — not WhatsApp:</b> " + esc(current.note); }
+    else nb.classList.add("hidden");
+
+    var box = $("statusBox"), title = $("statusTitle"), sub = $("statusSub");
+    if(r.status==="banned"){
+      $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>is banned from using whatsapp.<br>By "+esc(custom("bannedBy"));
+      box.className = "statusbox banned";
+      title.textContent = "Banned";
+      sub.textContent = "The checker says this number is banned right now.";
+    } else if(r.status==="active"){
+      $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>is not banned — it looks active on WhatsApp.";
+      box.className = "statusbox";
+      title.textContent = "Active";
+      sub.textContent = "The checker says this number is active right now.";
+    } else {
+      $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>ban status is unknown.";
+      box.className = "statusbox unknown";
+      title.textContent = "Unknown";
+      sub.textContent = "No verified verdict. Nothing was guessed.";
+    }
+    show("screen-result");
+  }
+  function setField(id, val){
+    var el = $(id);
+    var v = (val===undefined||val===null||val==="") ? "—" : String(val);
+    el.textContent = v;
+    el.classList.toggle("unknown", v==="—" || v==="Unknown");
+  }
+
+  /* ---------- history ---------- */
+  function renderHistory(){
+    var list = getHistory();
+    var box = $("historyList");
+    if(!list.length){ box.innerHTML = "<h3>HISTORY</h3><p class='hint'>No checks yet in this app.</p>"; return; }
+    var html = "<h3>HISTORY — THIS APP ONLY</h3>";
+    list.forEach(function(h){
+      html += "<div class='hrow' data-phone='"+esc(h.phone)+"'><span>+"+esc(h.phone)+"</span><span class='s'>"+esc(h.last_status||"unknown")+" · "+esc(fmtDT(h.last_checked_at))+"</span></div>";
+    });
+    box.innerHTML = html;
+    box.querySelectorAll(".hrow").forEach(function(row){
+      row.addEventListener("click", function(){
+        var ph = row.getAttribute("data-phone");
+        $("cc").value = ph.slice(0,2)==="62" ? "62" : ph.slice(0,3);
+        $("number").value = ph.replace(/^62/,"").replace(/^234/,"");
+        $("historyCard").classList.add("hidden");
+        goConfirm();
+      });
+    });
+  }
+
+  /* ---------- wiring ---------- */
+  $("btnNext").addEventListener("click", goConfirm);
+  $("btnClose").addEventListener("click", function(){
+    $("number").value=""; $("note").value=""; show("screen-input");
+  });
+  $("btnEdit").addEventListener("click", function(){ show("screen-input"); });
+  $("btnYes").addEventListener("click", goCheck);
+  $("btnExit").addEventListener("click", function(){
+    $("supportCard").classList.add("hidden");
+    $("number").value=""; $("note").value=""; show("screen-input");
+  });
+  $("btnSupport").addEventListener("click", function(){ $("supportCard").classList.toggle("hidden"); });
+  $("btnSupportClose").addEventListener("click", function(){ $("supportCard").classList.add("hidden"); });
+  function openSettings(){
+    $("settingsMsg").textContent=""; refreshKeyState();
+    $("setTitle").value = custom("title"); $("setHeader").value = custom("header");
+    $("setFooter").value = custom("footer"); $("setBannedBy").value = custom("bannedBy");
+    $("setCc").value = custom("cc");
+    show("screen-settings");
+  }
+  $("btnSaveCustom").addEventListener("click", function(){
+    store.set("custom_title", $("setTitle").value.trim());
+    store.set("custom_header", $("setHeader").value.trim());
+    store.set("custom_footer", $("setFooter").value.trim());
+    store.set("custom_bannedBy", $("setBannedBy").value.trim());
+    var cc = $("setCc").value.replace(/\D/g,"");
+    store.set("custom_cc", cc);
+    if(cc) $("cc").value = cc;
+    applyCustom();
+    $("settingsMsg").textContent = "Custom look saved — it shows everywhere now.";
+  });
+  $("btnResetCustom").addEventListener("click", function(){
+    ["title","header","footer","bannedBy","cc"].forEach(function(k){ store.del("custom_"+k); });
+    $("cc").value = CUSTOM_DEFAULTS.cc; applyCustom(); openSettings();
+    $("settingsMsg").textContent = "Reset to the Ghost defaults.";
+  });
+  $("btnSettings").addEventListener("click", openSettings);
+  $("lnkSettings2").addEventListener("click", openSettings);
+  $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); show("screen-input"); });
+  $("lnkAbout").addEventListener("click", function(){
+    alert("Proj Ghost v1.0.0 — WhatsApp ban checker.\n\nLive checks use the Malvryx wp-ban-checker API (free: 50/day). No key = Unknown, never faked.\nBan date / reason are only shown when the checker returns them, or when this app first saw the number banned.");
+  });
+  $("btnHistory").addEventListener("click", function(){
+    renderHistory(); $("historyCard").classList.toggle("hidden");
+  });
+  $("btnSaveKey").addEventListener("click", function(){
+    var v = $("apiKey").value.trim();
+    if(v && v.indexOf("•")===-1){ store.set("malvryx_key", v); $("settingsMsg").textContent = "Key saved on this phone only."; }
+    else if(v.indexOf("•")!==-1){ $("settingsMsg").textContent = "Key unchanged (still the saved one)."; }
+    else { $("settingsMsg").textContent = "Paste a key first."; }
+    refreshKeyState();
+  });
+  $("btnClearKey").addEventListener("click", function(){
+    store.del("malvryx_key"); $("apiKey").value=""; refreshKeyState();
+    $("settingsMsg").textContent = "Key cleared. Checks will now come back Unknown.";
+  });
+  $("btnClearHistory").addEventListener("click", function(){
+    saveHistory([]); $("settingsMsg").textContent = "History cleared.";
+  });
+  $("number").addEventListener("keydown", function(e){ if(e.key==="Enter") goConfirm(); });
+
+  applyCustom();
+  refreshKeyState();
+  show("screen-input");
+})();
+</script>
+</body>
+</html>
