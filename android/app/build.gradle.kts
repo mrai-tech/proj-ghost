@@ -20,9 +20,9 @@ android {
     // v1.0.1 signs with v1 + v2 + v3 all enabled, and zipalign on.
     signingConfigs {
         getByName("debug") {
-            v1SigningEnabled = true
-            v2SigningEnabled = true
-            v3SigningEnabled = true
+            isV1SigningEnabled = true
+            isV2SigningEnabled = true
+            isV3SigningEnabled = true
         }
     }
 
