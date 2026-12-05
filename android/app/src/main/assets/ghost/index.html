@@ -50,55 +50,59 @@
     background:repeating-linear-gradient(180deg, rgba(255,255,255,.05) 0 1px, transparent 1px 7px);
     opacity:.7;
   }
-  #app{position:relative; z-index:1; max-width:520px; margin:0 auto; padding:26px 18px 40px;}
+  #app{position:relative; z-index:1; max-width:440px; margin:0 auto; padding:16px 14px 28px;}
 
   /* ---- spiral logo ---- */
-  .logo{display:flex; justify-content:center; margin:6px 0 34px;}
-  .logo svg{width:74px; height:74px; filter:drop-shadow(0 0 6px rgba(255,255,255,.25));}
+  .logo{display:flex; justify-content:center; margin:4px 0 20px; background:transparent; border:0; padding:6px; cursor:pointer; border-radius:50%;}
+  .logo:active, .logo.pressed{background:rgba(255,255,255,.12); transform:scale(.94);}
+  .logo svg{width:52px; height:52px; filter:drop-shadow(0 0 6px rgba(255,255,255,.25)); display:block;}
+  .menuitem{display:block; width:100%; background:transparent; border:0; border-bottom:1px solid rgba(255,255,255,.18); color:var(--ink); font-family:var(--serif); font-size:15px; letter-spacing:.18em; text-transform:uppercase; text-align:center; padding:11px 8px; cursor:pointer;}
+  .menuitem:last-child{border-bottom:0;}
+  .menuitem:active{background:rgba(255,255,255,.10);}
 
   /* ---- cards ---- */
   .card{
-    border:2px solid var(--line); border-radius:28px;
+    border:2px solid var(--line); border-radius:20px;
     background:var(--card);
-    box-shadow:0 0 0 1px rgba(0,0,0,.4), inset 0 0 34px rgba(0,0,0,.35);
-    overflow:hidden; margin:0 auto 26px;
+    box-shadow:0 0 0 1px rgba(0,0,0,.4), inset 0 0 20px rgba(0,0,0,.35);
+    overflow:hidden; margin:0 auto 16px;
   }
   .card.narrow{max-width:420px;}
   .split{display:flex; border-bottom:2px solid var(--line);}
   .split button{
     flex:1; background:transparent; border:0; color:var(--ink);
-    font-family:var(--serif); font-size:26px; letter-spacing:.14em;
-    padding:18px 6px 16px; cursor:pointer; text-transform:uppercase;
+    font-family:var(--serif); font-size:19px; letter-spacing:.14em;
+    padding:12px 6px 11px; cursor:pointer; text-transform:uppercase;
   }
   .split button:active{background:rgba(255,255,255,.10);}
   .split button + button{border-left:2px solid var(--line);}
   .split.bottom{border-bottom:0; border-top:2px solid var(--line);}
   .cardtitle{
-    text-align:center; font-size:19px; letter-spacing:.22em;
-    padding:20px 12px 18px; color:var(--ink);
+    text-align:center; font-size:15px; letter-spacing:.22em;
+    padding:13px 10px 12px; color:var(--ink);
   }
-  .cardbody{padding:22px 24px 24px;}
+  .cardbody{padding:14px 16px 16px;}
   .mono{font-family:var(--mono);}
   .big-number{
-    font-family:var(--serif); font-weight:700; font-size:30px;
+    font-family:var(--serif); font-weight:700; font-size:22px;
     letter-spacing:.02em; line-height:1.25; word-break:break-all;
   }
   .question{
-    font-family:var(--mono); font-size:21px; line-height:1.5;
-    margin-top:14px; color:var(--ink);
+    font-family:var(--mono); font-size:16px; line-height:1.5;
+    margin-top:10px; color:var(--ink);
   }
-  .verdict{font-family:var(--mono); font-size:20px; line-height:1.55;}
+  .verdict{font-family:var(--mono); font-size:16px; line-height:1.55;}
   .verdict b{font-weight:700;}
-  .hint{font-family:var(--mono); font-size:14px; line-height:1.6; color:var(--ink-dim); margin-top:14px;}
-  .warn{font-family:var(--mono); font-size:14px; line-height:1.6; color:#ffd9d9; margin-top:14px;
+  .hint{font-family:var(--mono); font-size:12px; line-height:1.6; color:var(--ink-dim); margin-top:10px;}
+  .warn{font-family:var(--mono); font-size:12px; line-height:1.6; color:#ffd9d9; margin-top:10px;
     border:1px dashed var(--line-soft); border-radius:12px; padding:10px 12px;}
 
   /* ---- inputs ---- */
-  .inputs{display:flex; gap:18px; justify-content:center; padding:20px 22px 22px; align-items:flex-end;}
-  .inputs label{display:block; font-size:12px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:6px; text-align:center;}
+  .inputs{display:flex; gap:12px; justify-content:center; padding:13px 16px 14px; align-items:flex-end;}
+  .inputs label{display:block; font-size:11px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:5px; text-align:center;}
   .inputs input{
     background:transparent; border:0; border-bottom:2px solid var(--line);
-    color:var(--ink); font-family:var(--serif); font-weight:700; font-size:28px;
+    color:var(--ink); font-family:var(--serif); font-weight:700; font-size:21px;
     text-align:center; padding:2px 4px 6px; outline:none; width:100%;
   }
   .inputs input::placeholder{color:rgba(244,241,250,.35);}
@@ -107,34 +111,34 @@
   .field label{display:block; font-size:12px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:6px;}
   .field input{
     width:100%; background:transparent; border:0; border-bottom:2px solid var(--line);
-    color:var(--ink); font-family:var(--mono); font-size:16px; padding:6px 2px; outline:none;
+    color:var(--ink); font-family:var(--mono); font-size:14px; padding:6px 2px; outline:none;
   }
   .field input::placeholder{color:rgba(244,241,250,.35);}
   .rowbtns{display:flex; gap:12px; margin-top:18px;}
   .ghostbtn{
-    flex:1; background:transparent; border:2px solid var(--line); border-radius:16px;
-    color:var(--ink); font-family:var(--serif); font-size:17px; letter-spacing:.16em;
-    padding:12px 8px; cursor:pointer; text-transform:uppercase;
+    flex:1; background:transparent; border:2px solid var(--line); border-radius:12px;
+    color:var(--ink); font-family:var(--serif); font-size:14px; letter-spacing:.16em;
+    padding:9px 8px; cursor:pointer; text-transform:uppercase;
   }
   .ghostbtn:active{background:rgba(255,255,255,.10);}
   .ghostbtn.small{font-size:13px; padding:9px 8px; flex:0 0 auto;}
 
   /* ---- result details (Banchecker fields, Ghost theme) ---- */
-  .details{margin-top:20px; border-top:1px solid var(--line-soft); padding-top:6px;}
+  .details{margin-top:14px; border-top:1px solid var(--line-soft); padding-top:6px;}
   .details h3{
     font-family:var(--serif); font-size:13px; letter-spacing:.3em; color:var(--ink-dim);
-    margin:12px 0 4px; font-weight:400;
+    margin:8px 0 4px; font-weight:400;
   }
-  .drow{display:flex; gap:10px; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.14);
-    font-family:var(--mono); font-size:15px; line-height:1.45;}
-  .drow .k{flex:0 0 128px; color:var(--ink-dim);}
+  .drow{display:flex; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.14);
+    font-family:var(--mono); font-size:13px; line-height:1.45;}
+  .drow .k{flex:0 0 110px; color:var(--ink-dim);}
   .drow .v{flex:1; word-break:break-word;}
   .drow .v.unknown{color:var(--ink-dim);}
   .statusbox{
-    margin-top:16px; border:2px solid var(--line); border-radius:16px; padding:14px 16px;
-    font-family:var(--mono); font-size:15px; line-height:1.5; text-align:center;
+    margin-top:12px; border:2px solid var(--line); border-radius:14px; padding:10px 12px;
+    font-family:var(--mono); font-size:13px; line-height:1.5; text-align:center;
   }
-  .statusbox b{display:block; font-size:17px; letter-spacing:.06em; margin-bottom:4px;}
+  .statusbox b{display:block; font-size:15px; letter-spacing:.06em; margin-bottom:4px;}
   .statusbox.banned{border-color:#ff8f8f;}
   .statusbox.unknown{border-color:var(--line-soft);}
 
@@ -144,31 +148,44 @@
   .topbar button:active{color:var(--ink);}
   .hidden{display:none !important;}
   .center{text-align:center;}
-  .spinner{font-family:var(--mono); font-size:15px; color:var(--ink-dim); text-align:center; padding:18px 0 6px;}
+  .spinner{font-family:var(--mono); font-size:13px; color:var(--ink-dim); text-align:center; padding:18px 0 6px;}
   .history{margin-top:8px;}
   .history h3{font-size:13px; letter-spacing:.3em; color:var(--ink-dim); font-weight:400; margin:0 0 8px;}
-  .hrow{display:flex; justify-content:space-between; gap:10px; font-family:var(--mono); font-size:14px;
+  .hrow{display:flex; justify-content:space-between; gap:10px; font-family:var(--mono); font-size:13px;
     padding:10px 2px; border-bottom:1px solid rgba(255,255,255,.14); cursor:pointer;}
   .hrow:active{background:rgba(255,255,255,.06);}
   .hrow .s{color:var(--ink-dim);}
-  .footer{ text-align:center; font-family:var(--mono); font-size:12px; color:var(--ink-dim); margin-top:26px; line-height:1.7;}
+  .footer{ text-align:center; font-family:var(--mono); font-size:11px; color:var(--ink-dim); margin-top:18px; line-height:1.7;}
   a{color:var(--ink);}
 </style>
 </head>
 <body>
 <div id="app">
 
-  <div class="logo" aria-label="Ghost spiral">
+  <button type="button" class="logo" id="btnLogo" aria-label="Menu — Settings, History, About" title="Menu">
     <!-- white spiral, hand-drawn feel like the screenshot -->
     <svg viewBox="0 0 100 100" fill="none" stroke="#f4f1fa" stroke-width="5" stroke-linecap="round">
       <path d="M50 12 C70 12 84 26 84 46 C84 66 68 82 48 82 C28 82 14 66 14 46 C14 28 30 14 48 14 C64 14 76 26 76 42 C76 56 64 68 50 68 C38 68 28 58 28 46 C28 36 36 28 46 28 C54 28 60 34 60 42 C60 48 55 53 49 53 C44 53 40 49 40 44"/>
       <path d="M50 6 L86 12 L94 48 L88 88 L50 96 L12 88 L6 48 L14 12 Z" stroke-width="3" opacity=".85"/>
     </svg>
-  </div>
+  </button>
+
+  <!-- Logo menu: the spiral IS the button. Settings / History / About live here only. -->
+  <div class="card narrow hidden" id="menuCard"><div class="cardbody" style="padding:4px 12px;">
+    <button type="button" class="menuitem" id="menuSettings">Settings</button>
+    <button type="button" class="menuitem" id="menuHistory">History</button>
+    <button type="button" class="menuitem" id="menuAbout">About</button>
+  </div></div>
+
+  <div class="card narrow hidden" id="aboutCard"><div class="cardbody">
+    <div class="cardtitle" style="padding-top:0" id="aboutTitle">ABOUT</div>
+    <p class="hint" style="margin-top:0" id="aboutText"></p>
+    <div class="rowbtns"><button class="ghostbtn" type="button" id="btnAboutClose">Close</button></div>
+  </div></div>
 
   <!-- ============ SCREEN: ENTER NUMBER ============ -->
   <section id="screen-input">
-    <div class="center" id="ghostHeader" style="font-family:var(--serif); font-size:17px; letter-spacing:.28em; margin:-8px 0 18px; color:var(--ink);">BAN BY MRAI</div>
+    <div class="center" id="ghostHeader" style="font-family:var(--serif); font-size:14px; letter-spacing:.28em; margin:-6px 0 12px; color:var(--ink);">BAN BY MRAI</div>
     <div class="card">
       <div class="split">
         <button type="button" id="btnClose">Close</button>
@@ -197,10 +214,7 @@
       </div>
       <p class="hint">A note is never a WhatsApp verdict. It is only shown as
       “User note”, next to the real check result.</p>
-      <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnSettings">Settings</button>
-        <button class="ghostbtn" type="button" id="btnHistory">History</button>
-      </div>
+      <p class="warn hidden" id="inputMsg"></p>
       <p class="hint" id="keyState">No Malvryx API key saved yet — checks will come back
       Unknown, never faked. Add your key in Settings.</p>
     </div></div>
@@ -307,10 +321,6 @@
     </div></div>
   </section>
 
-  <div class="topbar">
-    <button type="button" id="lnkAbout">PROJ GHOST v1.0.0</button>
-    <button type="button" id="lnkSettings2">API KEY</button>
-  </div>
   <div class="footer"><span id="ghostFooter">REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI</span><br>
   PROJ GHOST — a checker, not a ban tool. It only reports what the checker API returns. Unknown means unknown.</div>
 </div>
@@ -364,8 +374,12 @@
     ["screen-input","screen-confirm","screen-checking","screen-result","screen-settings"].forEach(function(s){
       $(s).classList.toggle("hidden", s!==id);
     });
+    var mc=$("menuCard"); if(mc) mc.classList.add("hidden");
+    var ac=$("aboutCard"); if(ac) ac.classList.add("hidden");
+    var lg=$("btnLogo"); if(lg) lg.classList.remove("pressed");
     window.scrollTo(0,0);
   }
+  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.2"; }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function fmtDT(iso){
     if(!iso) return "—";
@@ -400,7 +414,7 @@
     if((el=$("appTitle"))) el.textContent = t;
     if((el=$("ghostHeader"))) el.textContent = h;
     if((el=$("ghostFooter"))) el.textContent = f;
-    if((el=$("cc")) && !el.value) el.value = custom("cc");
+    if((el=$("cc"))) el.value = custom("cc"); // always: hardcoded value="62" used to block a saved cc
     document.title = t;
   }
   function refreshKeyState(){
@@ -416,7 +430,8 @@
   function goConfirm(){
     var cc = $("cc").value.replace(/\D/g,"") || custom("cc");
     var num = $("number").value.replace(/\D/g,"");
-    if(num.length < 7){ alert("Enter a phone number first."); return; }
+    if(num.length < 7){ var m=$("inputMsg"); m.textContent="Enter a phone number first."; m.classList.remove("hidden"); return; }
+    $("inputMsg").classList.add("hidden");
     current = {cc:cc, num:num, full:fmtPhone(cc,num), note:$("note").value.trim()};
     $("confirmNumber").textContent = current.full;
     show("screen-confirm");
@@ -443,16 +458,16 @@
       return;
     }
     var tried = 0;
-    function attempt(param){
+    function attempt(param, val){
       tried++;
-      var url = MALVRYX_URL + "?" + param + "=" + encodeURIComponent(phoneDigits);
-      fetch(url, {headers:{"Authorization":"Bearer "+key, "Accept":"application/json"}})
+      var url = MALVRYX_URL + "?" + param + "=" + encodeURIComponent(val);
+      fetch(url, {headers:{"X-API-Key":key, "Authorization":"Bearer "+key, "Accept":"application/json"}})
       .then(function(r){ return r.text().then(function(t){ return {status:r.status, text:t}; }); })
       .then(function(res){
         var data = null;
         try{ data = JSON.parse(res.text); }catch(e){ data = null; }
         if((res.status===400 || res.status===422) && tried===1){
-          attempt("phone"); return; // one fallback for the param name
+          attempt("phoneNumber", phoneDigits); return; // one fallback for the param name
         }
         if(res.status===401 || res.status===403){
           finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
@@ -474,7 +489,9 @@
           note:"The check could not reach Malvryx (no connection / blocked). No result was guessed — try again on a better connection."});
       });
     }
-    attempt("phoneNumber");
+    // Real param (from Malvryx's own docs data, 5 Dec): phone, query, required,
+    // e.g. +2348055714323 — with the + and country code. phoneNumber is only a fallback.
+    attempt("phone", "+" + phoneDigits);
   }
 
   /* Malvryx's public docs do not publish the exact response fields, so parse
@@ -566,8 +583,13 @@
     box.querySelectorAll(".hrow").forEach(function(row){
       row.addEventListener("click", function(){
         var ph = row.getAttribute("data-phone");
-        $("cc").value = ph.slice(0,2)==="62" ? "62" : ph.slice(0,3);
-        $("number").value = ph.replace(/^62/,"").replace(/^234/,"");
+        var defCc = custom("cc");
+        var ccUsed = defCc, numUsed = ph;
+        if(ph.indexOf(defCc)===0){ ccUsed = defCc; numUsed = ph.slice(defCc.length); }
+        else if(ph.indexOf("62")===0){ ccUsed = "62"; numUsed = ph.slice(2); }
+        else if(ph.indexOf("234")===0){ ccUsed = "234"; numUsed = ph.slice(3); }
+        $("cc").value = ccUsed;
+        $("number").value = numUsed;
         $("historyCard").classList.add("hidden");
         goConfirm();
       });
@@ -610,15 +632,25 @@
     $("cc").value = CUSTOM_DEFAULTS.cc; applyCustom(); openSettings();
     $("settingsMsg").textContent = "Reset to the Ghost defaults.";
   });
-  $("btnSettings").addEventListener("click", openSettings);
-  $("lnkSettings2").addEventListener("click", openSettings);
-  $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); show("screen-input"); });
-  $("lnkAbout").addEventListener("click", function(){
-    alert("Proj Ghost v1.0.0 — WhatsApp ban checker.\n\nLive checks use the Malvryx wp-ban-checker API (free: 50/day). No key = Unknown, never faked.\nBan date / reason are only shown when the checker returns them, or when this app first saw the number banned.");
+  $("btnLogo").addEventListener("click", function(){
+    var mc = $("menuCard");
+    mc.classList.toggle("hidden");
+    $("aboutCard").classList.add("hidden");
+    this.classList.toggle("pressed", !mc.classList.contains("hidden"));
   });
-  $("btnHistory").addEventListener("click", function(){
-    renderHistory(); $("historyCard").classList.toggle("hidden");
+  $("menuSettings").addEventListener("click", function(){ $("menuCard").classList.add("hidden"); openSettings(); });
+  $("menuHistory").addEventListener("click", function(){
+    $("menuCard").classList.add("hidden");
+    show("screen-input"); renderHistory(); $("historyCard").classList.remove("hidden");
   });
+  $("menuAbout").addEventListener("click", function(){
+    $("menuCard").classList.add("hidden");
+    $("aboutTitle").textContent = "PROJ GHOST v" + appVersion();
+    $("aboutText").textContent = "WhatsApp ban checker. Live checks use the Malvryx wp-ban-checker API (free: 50/day, header X-API-Key). No key = Unknown, never faked. Ban date / reason are only shown when the checker returns them, or when this app first saw the number banned.";
+    $("aboutCard").classList.remove("hidden");
+  });
+  $("btnAboutClose").addEventListener("click", function(){ $("aboutCard").classList.add("hidden"); });
+  $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); applyCustom(); show("screen-input"); });
   $("btnSaveKey").addEventListener("click", function(){
     var v = $("apiKey").value.trim();
     if(v && v.indexOf("•")===-1){ store.set("malvryx_key", v); $("settingsMsg").textContent = "Key saved on this phone only."; }

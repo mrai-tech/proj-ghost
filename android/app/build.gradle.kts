@@ -11,8 +11,8 @@ android {
         applicationId = "app.mrai.ghost"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     // v1.0.0 shipped with v1 signing OFF (AGP default for the debug key),

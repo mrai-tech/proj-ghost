@@ -14,7 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import app.mrai.ghost.databinding.ActivityMainBinding
 
 /**
- * Proj Ghost v1.0.0 — WhatsApp ban checker, Ghost theme.
+ * Proj Ghost v1.0.2 — WhatsApp ban checker, Ghost theme.
  *
  * The whole UI is a self-contained local web page
  * (android/app/src/main/assets/ghost/index.html) loaded in this WebView,
@@ -47,9 +47,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getVersion(): String = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.2"
         } catch (_: Exception) {
-            "1.0.0"
+            "1.0.2"
         }
     }
 

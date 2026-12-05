@@ -38,3 +38,18 @@ row "—" (not banned, so no attribution). Console/page errors: **none**.
 Screenshots: `docs/ui-check/ghost-v2-1-input.png`,
 `ghost-v2-2-settings.png`, `ghost-v2-3-confirm.png`,
 `ghost-v2-4-result.png`.
+
+
+## Re-check v1.0.2 — Mrai's feedback, 5 Dec 2026 ~18:50 WAT
+
+Headless Chromium, 390×844, full button audit. **38/38 checks passed, zero console/page errors.**
+
+1. **UI too big — scaled down ~35%, theme unchanged.** Logo 74→52px, split buttons 26→19px, cardtitle 19→15px, inputs 28→21px, big-number 30→22px, question/verdict 21/20→16px, hint 14→12px, detail rows 15→13px, ghostbtn 17→14px, card radius 28→20px, #app max-width 520→440px, padding 26→16px. Home screen now fits exactly 390×844 with no vertical scroll (scrollHeight 844 = innerHeight 844).
+2. **Logo is the button.** Home screen has no Settings/History buttons (`#btnSettings`, `#btnHistory`, `#lnkAbout`, `#lnkSettings2` all absent). Tapping the spiral (`<button id="btnLogo">`, visible pressed state) toggles a menu card: Settings / History / About. About is now an in-app card (v1.0.1's `alert()` never showed in the WebView — MainActivity sets no WebChromeClient — same for the empty-number alert, now an inline `#inputMsg` warning).
+3. **Default country code bug — found and fixed.** Root cause: `applyCustom()` only set the cc input `if (!el.value)`, but the HTML hardcodes `value="62"`, so a saved custom cc never applied. Worse, the first v1.0.2 patch attempt left the logo as `<div>` with a `</button>` close, so `$("btnLogo")` was null and the whole script died before `applyCustom()` ran — caught by the audit, fixed. Now `applyCustom()` always sets cc from the saved value. Round-trip verified: save 234 → home cc 234; reload with `ghost:custom_cc=65` → cc 65; reload with 234 → cc 234; Reset → cc 62. History rows now split the stored phone using the saved default cc first.
+4. **All buttons audited (38 checks):** btnLogo, menuSettings, menuHistory, menuAbout, btnAboutClose, btnClose, btnNext (empty → inline message, stays on input), btnEdit, btnYes, btnExit, btnSupport, btnSupportClose, btnSaveCustom, btnResetCustom, btnSaveKey, btnClearKey, btnBackSettings, btnClearHistory, history-row tap. All functional.
+5. **API — why it was not in.** Two real bugs, both fixed, plus one missing key:
+   - The app sent `Authorization: Bearer <key>`; Malvryx actually requires the **`X-API-Key` header** — verified live: no key → `401 {"error":"API key required — provide X-API-Key header"}`; bad key → `401 {"error":"Invalid API key"}`. The app now sends `X-API-Key` (plus Bearer as a fallback).
+   - The app tried `phoneNumber` first; Malvryx's own docs data says the real param is **`phone`** (query, required, e.g. `+2348055714323`). The app now calls `?phone=%2B<digits>` first, `phoneNumber` only as a 400/422 fallback.
+   - **No key exists yet, so no live Malvryx check has been run against a real number.** Signup needs a live browser + email verification (sign up at apis.malvryx.dev, verify email, key is auto-generated) — a generic subagent cannot do that step. No key was faked, none is embedded, no repo secret was set. Mrai's one step: sign up, paste the key in the app (logo → Settings → Malvryx API key → Save key).
+   - Check path proven end-to-end with a stubbed fetch: request `GET …/wp-ban-checker?phone=%2B2348108137910` with `X-API-Key: TESTKEY123`, fake reply `{banned:true, ban_type:"perma_ban", violation:"Not allowed to use WhatsApp"}` → result "Banned", Ban type perma_ban, "By Mrai". Screenshots: `docs/ui-check/ghost-v3-1-home.png` … `ghost-v3-5-result.png`.

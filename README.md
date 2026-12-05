@@ -1,4 +1,4 @@
-# Proj Ghost v1.0.1
+# Proj Ghost v1.0.2
 
 WhatsApp ban checker for Android, in the Ghost theme from Mrai's screenshots.
 A checker, not a ban tool — it only reports what the checker API returns.
@@ -168,6 +168,14 @@ record the certificate fingerprint here.
 - This v1.0.0 is a **debug** build — the GitHub runner signs it with a
   throwaway debug key, so a later release build will NOT install over it
   (uninstall first). The one-stable-key decision stays open for v1.0.1.
+
+## v1.0.2 — Mrai's feedback (5 Dec 2026, ~18:50 WAT)
+
+- **UI scaled down ~35%** (logo 52px, buttons 19px, inputs 21px, etc. — theme/colours/texture unchanged). Home screen fits a 390px phone with no scroll.
+- **Logo is the button:** spiral opens a Settings / History / About menu. No Settings/History buttons on the home screen; the old topbar (About + API KEY) is gone. About and the empty-number warning are in-app cards now — v1.0.1's `alert()` never showed in the WebView.
+- **Default country code fixed:** `applyCustom()` used to skip the cc input when it already had a value, and the HTML hardcodes `value="62"`, so a saved code never stuck. It now always applies the saved code (verified: 234 and 65 both stick across reload; Reset returns to 62).
+- **API — why it was not in:** (1) the app sent `Authorization: Bearer`, Malvryx requires the **`X-API-Key` header** (verified live: 401 "API key required — provide X-API-Key header"); (2) the app tried `phoneNumber` first, the real param is **`phone`** with the `+` (e.g. `+2348055714323`, from Malvryx's own docs data). Both fixed; check path proven with a stubbed fetch. **No Malvryx key exists yet** — signup needs a live browser + email verification, which a background agent cannot do. Mrai's one step: sign up at https://apis.malvryx.dev (Google login, verify email — free key is auto-generated, 50/day, no card), then in the app tap the spiral → Settings → paste the key → Save key. No key is embedded in the app or the repo.
+- All 17 buttons audited in headless Chromium: 38/38 checks passed, zero console errors. See `UI_CHECK.md`.
 
 ## APK — v1.0.1 (debug, install fix)
 
