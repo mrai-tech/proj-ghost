@@ -566,7 +566,18 @@ no pasting. Never transcribe a key from a screenshot again.
 
 ## APK — v1.0.6 (debug, exact Baron key + Settings redesign)
 
-- File: `~/workspace/your_files/Ghost-1.0.6.apk` — SHA-256
-  (filled in after the build lands — see below).
+- File: `~/workspace/your_files/Ghost-1.0.6.apk` — **5,724,276 bytes
+  (5.5 MB)**, SHA-256
+  `0e464dab007299a87d1e3830665276b33b9c81ebec87bf2f27391c47029101ef`.
+- Verified: `apksigner verify` v1+v2+v3 true (min-sdk 21 check),
+  zipaligned; aapt: package `app.mrai.ghost`, versionCode `7`,
+  versionName `1.0.6`, minSdk 24 / targetSdk 35.
+- Certificate (debug, GitHub runner key):
+  SHA-256 `5b09ad5697a93e122d4a8bc520790850855514d7060371b61d37f8b5eac77357`.
+  Fresh runner key again — it will NOT install over v1.0.5.
+- Build: Actions run `47591979147`, conclusion `success`
+  (commit `b216f190`); release `v1.0.6`. The Baron key's presence in
+  the built APK was verified on this VM (present in `classes4.dex` —
+  BuildConfig — checked by byte search, value never printed).
 - Install: uninstall v1.0.5 first (fresh debug key again), then
   install with Universal Installer first.
