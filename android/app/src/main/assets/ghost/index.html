@@ -172,6 +172,37 @@
   .verdict,.question,.big-number,.drow,.hint,.footer,.statusbox,.cardtitle,.split button{ text-shadow:0 1px 4px rgba(0,0,0,.9); }
   .statusbox,.statusbox b,#honestyNote{color:#fff;}
   .plainnote{font-family:var(--mono); font-size:13px; line-height:1.5; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.9); margin-top:10px;}
+  /* ---- iOS-style motion (v1.0.7) ---- */
+  #app section{transition:opacity .32s cubic-bezier(.22,1,.36,1), transform .32s cubic-bezier(.22,1,.36,1);}
+  #app section.screen-enter{opacity:0; transform:translateY(10px) scale(.985);}
+  #app section.screen-leave{opacity:0; transform:translateY(8px);}
+  #app section .card{animation:cardPop .34s cubic-bezier(.34,1.56,.64,1) both;}
+  @keyframes cardPop{from{opacity:0; transform:scale(.97) translateY(6px);} to{opacity:1; transform:scale(1) translateY(0);}}
+  .split button,.ghostbtn,.menuitem{transition:transform .18s cubic-bezier(.34,1.56,.64,1), opacity .18s ease, background-color .18s ease;}
+  .split button:active,.ghostbtn:active,.menuitem:active{transform:scale(.96); opacity:.82;}
+  .logo{transition:transform .18s cubic-bezier(.34,1.56,.64,1), background-color .18s ease;}
+  .logo:active{transform:scale(.92);}
+  .ring{width:34px; height:34px; border:2px solid rgba(255,255,255,.22); border-top-color:#fff; border-radius:50%; margin:6px auto 12px; animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .pulse{animation:pulse 1.6s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:.75;} 50%{opacity:1;}}
+  .dots-anim span{animation:dotBlink 1.2s ease-in-out infinite;}
+  .dots-anim span:nth-child(2){animation-delay:.2s;}
+  .dots-anim span:nth-child(3){animation-delay:.4s;}
+  @keyframes dotBlink{0%,100%{opacity:.3;} 50%{opacity:1;}}
+  #menuCard .menuitem{opacity:0; transform:translateY(-4px); transition:opacity .22s ease, transform .22s ease, background-color .18s ease;}
+  #menuCard.open .menuitem{opacity:1; transform:translateY(0);}
+  #menuCard.open .menuitem:nth-child(1){transition-delay:.03s;}
+  #menuCard.open .menuitem:nth-child(2){transition-delay:.06s;}
+  #menuCard.open .menuitem:nth-child(3){transition-delay:.09s;}
+  #menuCard.open .menuitem:nth-child(4){transition-delay:.12s;}
+  .inputs input{transition:border-color .25s ease, box-shadow .25s ease;}
+  .inputs input:focus{border-bottom-color:#fff; box-shadow:0 2px 0 rgba(255,255,255,.9);}
+  .flash{animation:flashBg .8s ease;}
+  @keyframes flashBg{0%{background:rgba(255,255,255,.22);} 100%{background:transparent;}}
+  @media (prefers-reduced-motion: reduce){
+    #app section, #app section .card, .ring, .pulse, .dots-anim span{animation-duration:.01ms !important; transition-duration:.01ms !important;}
+  }
   .hidden{display:none !important;}
   .center{text-align:center;}
   .spinner{font-family:var(--mono); font-size:13px; color:var(--ink-dim); text-align:center; padding:18px 0 6px;}
@@ -189,7 +220,7 @@
 <div class="dots2" aria-hidden="true"></div>
 <div id="app">
 
-  <button type="button" class="logo" id="btnLogo" aria-label="Menu — Settings, History, About" title="Menu">
+  <button type="button" class="logo" id="btnLogo" aria-label="Menu — Settings, History, News, About" title="Menu">
     <!-- diamond spiral, like the screenshot: thick white labyrinth winding
          inward, diamond (rotated-square) frame, no circle, no round ring -->
     <svg viewBox="0 0 100 100" fill="none" stroke="#f4f1fa" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
@@ -201,6 +232,7 @@
   <div class="card narrow hidden" id="menuCard"><div class="cardbody" style="padding:4px 12px;">
     <button type="button" class="menuitem" id="menuSettings">Settings</button>
     <button type="button" class="menuitem" id="menuHistory">History</button>
+    <button type="button" class="menuitem" id="menuNews">News</button>
     <button type="button" class="menuitem" id="menuAbout">About</button>
   </div></div>
 
@@ -224,7 +256,7 @@
     <div class="card inputcard">
       <div class="inputs">
         <div class="cc">
-          <input id="cc" inputmode="numeric" value="62" maxlength="4" aria-label="Country code">
+          <input id="cc" inputmode="numeric" value="234" maxlength="4" aria-label="Country code">
         </div>
         <div class="num">
           <input id="number" inputmode="numeric" placeholder="857 047 ..." aria-label="Phone number">
@@ -232,15 +264,11 @@
       </div>
     </div>
 
-    <div class="card narrow"><div class="cardbody">
-      <div class="field">
-        <label>NOTE / REPORTED BY — OPTIONAL, YOUR NOTE ONLY</label>
-        <input id="note" placeholder="e.g. reported by a clan member…" maxlength="120">
-      </div>
-      <p class="warn hidden" id="inputMsg"></p>
-      <p class="hint" id="keyState">No Malvryx API key saved yet — checks will come back
-      Unknown, never faked. Add your key in Settings.</p>
-    </div></div>
+    <div class="rowbtns" style="max-width:250px; margin:0 auto 16px;">
+      <button class="ghostbtn" type="button" id="btnPaste">Paste</button>
+    </div>
+    <p class="warn hidden" id="inputMsg"></p>
+    <p class="hint center" id="keyState">Live checks are on.</p>
 
     <div class="card narrow hidden" id="historyCard"><div class="cardbody history" id="historyList"></div></div>
   </section>
@@ -261,9 +289,10 @@
 
   <!-- ============ SCREEN: CHECKING ============ -->
   <section id="screen-checking" class="hidden">
-    <div class="card"><div class="cardbody">
-      <div class="big-number center" id="checkingNumber">+62 …</div>
-      <div class="spinner" id="checkingText">checking…</div>
+    <div class="card"><div class="cardbody center">
+      <div class="ring" aria-hidden="true"></div>
+      <div class="big-number center pulse" id="checkingNumber">+234 …</div>
+      <div class="spinner dots-anim" id="checkingText">checking<span>.</span><span>.</span><span>.</span></div>
     </div></div>
   </section>
 
@@ -285,12 +314,14 @@
           <div class="drow"><span class="k">Banned at</span><span class="v unknown" id="dBannedAt">—</span></div>
           <div class="drow"><span class="k">Appeal filed</span><span class="v unknown" id="dAppealFiled">—</span></div>
           <div class="drow"><span class="k">Checked at</span><span class="v" id="dCheckedAt">—</span></div>
-          <div class="drow"><span class="k">Source</span><span class="v" id="dSource">—</span></div>
           <div class="drow"><span class="k">Banned by</span><span class="v" id="dBannedBy">—</span></div>
         </div>
 
         <div class="statusbox unknown" id="statusBox"><b id="statusTitle">Unknown</b><span id="statusSub"></span></div>
         <p class="hint" id="honestyNote"></p>
+        <div class="rowbtns">
+          <button class="ghostbtn" type="button" id="btnRetry">Retry</button>
+        </div>
       </div>
       <div class="split bottom">
         <button type="button" id="btnExit">Exit</button>
@@ -308,34 +339,49 @@
     </div></div>
   </section>
 
+  <!-- ============ SCREEN: NEWS ============ -->
+  <section id="screen-news" class="hidden">
+    <div class="card"><div class="cardbody">
+      <div class="cardtitle" style="padding-top:0">NEWS</div>
+      <div id="newsList"><p class="hint">Loading news…</p></div>
+      <div class="rowbtns"><button class="ghostbtn" type="button" id="btnNewsBack">Back</button></div>
+    </div></div>
+  </section>
+
   <!-- ============ SETTINGS (API key) ============ -->
   <section id="screen-settings" class="hidden">
     <div class="card"><div class="cardbody">
       <div class="cardtitle" style="padding-top:0">SETTINGS</div>
       <div class="field">
-        <label>BARON API KEY — PRIMARY CHECKER</label>
-        <input id="baronKey" type="password" placeholder="paste your Baron bk_v1_ key here" autocomplete="off">
+        <label>MAIN CHECKER KEY</label>
+        <input id="baronKey" type="password" placeholder="starts bk_v1_ — leave empty to use the built-in key" autocomplete="off">
       </div>
-      <p class="hint">Primary checker. Key: <a href="https://baron0.com/panel/keys" target="_blank" rel="noopener">baron0.com/panel/keys</a> — copy it, don't re-type it.</p>
       <div class="field">
-        <label>MALVRYX API KEY — FALLBACK</label>
-        <input id="apiKey" type="password" placeholder="paste your Malvryx key here" autocomplete="off">
+        <label>BACKUP CHECKER KEY</label>
+        <input id="apiKey" type="password" placeholder="starts mlvx_ — leave empty to use the built-in key" autocomplete="off">
       </div>
-      <p class="hint">Fallback checker. Built-in key is the default (free, 50/day) — paste your own to override it.</p>
       <div class="cardtitle" style="padding-top:8px">CUSTOMISE</div>
       <p class="hint">Stored on this phone only.</p>
       <div class="field"><label>APP TITLE</label><input id="setTitle" maxlength="40" placeholder="PROJ GHOST BOT"></div>
       <div class="field"><label>HEADER LINE</label><input id="setHeader" maxlength="60" placeholder="BAN BY MRAI"></div>
       <div class="field"><label>FOOTER LINE</label><input id="setFooter" maxlength="90" placeholder="REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI"></div>
       <div class="field"><label>BANNED BY (NAME ON RESULTS)</label><input id="setBannedBy" maxlength="40" placeholder="Mrai"></div>
-      <div class="field"><label>DEFAULT COUNTRY CODE</label><input id="setCc" inputmode="numeric" maxlength="4" placeholder="62"></div>
+      <div class="field"><label>DEFAULT COUNTRY CODE</label><input id="setCc" inputmode="numeric" maxlength="4" placeholder="234"></div>
+      <div class="field"><label>NOTE — SHOWN ON EVERY RESULT</label><input id="setNote" maxlength="120" placeholder="e.g. reported by a clan member…"></div>
       <div class="rowbtns">
         <button class="ghostbtn" type="button" id="btnSaveAll">Save all</button>
       </div>
       <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnTestBaron">Test Baron</button>
-        <button class="ghostbtn" type="button" id="btnTestMalvryx">Test Malvryx</button>
+        <button class="ghostbtn" type="button" id="btnTestBaron">Test Checker</button>
+        <button class="ghostbtn" type="button" id="btnTestMalvryx">Test Backup</button>
       </div>
+      <div class="rowbtns">
+        <button class="ghostbtn" type="button" id="btnCheckUpdate">Check for updates</button>
+      </div>
+      <div class="rowbtns hidden" id="updateRow">
+        <button class="ghostbtn" type="button" id="btnDownloadUpdate">Download</button>
+      </div>
+      <p class="hint" id="updateMsg"></p>
       <div class="rowbtns">
         <button class="ghostbtn" type="button" id="btnBackSettings">Back</button>
       </div>
@@ -472,16 +518,52 @@
 
   /* ---------- helpers ---------- */
   function $(id){ return document.getElementById(id); }
+  /* iOS-style screen transitions (v1.0.7): outgoing fades + slides out
+     over ~220ms, incoming fades + slides up over ~320ms, ease-out
+     cubic-bezier(0.22, 1, 0.36, 1). Screens stay in the DOM during the
+     animation (visibility + opacity, never display:none mid-transition).
+     prefers-reduced-motion shortens it to a plain fade. */
+  var reducedMotion = false;
+  try{ reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
   function show(id){
-    ["screen-input","screen-confirm","screen-checking","screen-result","screen-settings"].forEach(function(s){
-      $(s).classList.toggle("hidden", s!==id);
+    var ids = ["screen-input","screen-confirm","screen-checking","screen-result","screen-settings","screen-news"];
+    var incoming = $(id);
+    var leaving = [];
+    ids.forEach(function(s){
+      if(s!==id && !$(s).classList.contains("hidden")) leaving.push($(s));
     });
-    var mc=$("menuCard"); if(mc) mc.classList.add("hidden");
+    leaving.forEach(function(el){
+      var top = el.offsetTop;
+      el.style.position = "absolute";
+      el.style.top = top + "px";
+      el.style.left = "14px";
+      el.style.right = "14px";
+      if(reducedMotion){
+        el.classList.add("hidden");
+        el.style.position=""; el.style.top=""; el.style.left=""; el.style.right="";
+        return;
+      }
+      el.classList.add("screen-leave");
+      setTimeout(function(){
+        el.classList.add("hidden");
+        el.classList.remove("screen-leave");
+        el.style.position=""; el.style.top=""; el.style.left=""; el.style.right="";
+      }, 230);
+    });
+    incoming.classList.remove("hidden");
+    if(!reducedMotion){
+      incoming.classList.add("screen-enter");
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ incoming.classList.remove("screen-enter"); });
+      });
+      setTimeout(function(){ incoming.classList.remove("screen-enter"); }, 400);
+    }
+    var mc=$("menuCard"); if(mc){ mc.classList.add("hidden"); mc.classList.remove("open"); }
     var ac=$("aboutCard"); if(ac) ac.classList.add("hidden");
     var lg=$("btnLogo"); if(lg) lg.classList.remove("pressed");
     window.scrollTo(0,0);
   }
-  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.5"; }
+  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.7"; }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function fmtDT(iso){
     if(!iso) return "—";
@@ -508,7 +590,7 @@
   /* ---------- customisation (everything, like Baron's checker) ---------- */
   var CUSTOM_DEFAULTS = {title:"PROJ GHOST BOT", header:"BAN BY MRAI",
     footer:"REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI",
-    bannedBy:"Mrai", cc:"62"};
+    bannedBy:"Mrai", cc:"234"};
   function custom(k){ var v = store.get("custom_"+k, ""); return v==="" ? CUSTOM_DEFAULTS[k] : v; }
   function applyCustom(){
     var t = custom("title"), h = custom("header"), f = custom("footer");
@@ -522,30 +604,48 @@
   function refreshKeyState(){
     var bSaved = store.get("baron_key","");
     var bEff = effectiveBaronKey();
-    $("keyState").textContent = bSaved
-      ? "Baron key saved — Baron is primary."
-      : (bEff ? "Built-in Baron key active — Baron is primary."
-              : "No Baron key — Malvryx is the fallback.");
+    $("keyState").textContent = (bSaved || bEff || effectiveKey())
+      ? "Live checks are on."
+      : "No checker key available — checks will come back Unknown.";
     $("apiKey").value = store.get("malvryx_key","") ? "••••••••••••••••" : "";
     var bk = $("baronKey"); if(bk) bk.value = bSaved ? "••••••••••••••••" : "";
   }
 
   /* ---------- flow ---------- */
-  var current = {cc:"62", num:"", full:"", note:""};
+  var current = {cc:"234", num:"", full:"", note:""};
   function goConfirm(){
     var cc = $("cc").value.replace(/\D/g,"") || custom("cc");
     var num = $("number").value.replace(/\D/g,"");
     if(num.length < 7){ var m=$("inputMsg"); m.textContent="Enter a phone number first."; m.classList.remove("hidden"); return; }
     $("inputMsg").classList.add("hidden");
-    current = {cc:cc, num:num, full:fmtPhone(cc,num), note:$("note").value.trim()};
+    current = {cc:cc, num:num, full:fmtPhone(cc,num), note:store.get("note","")};
     $("confirmNumber").textContent = current.full;
     show("screen-confirm");
   }
+  /* The frozen-screen fix (v1.0.7): v1.0.6 called runCheck() the same
+     tick as show("screen-checking"), and the native bridge call is
+     SYNCHRONOUS — it blocks the JS thread for up to 15s, so the
+     checking screen never got a paint and the app looked frozen on the
+     confirm screen. Now the screen paints first (80ms), the ring spins,
+     and a hard 20s watchdog guarantees the result screen ALWAYS
+     appears — success, 401, network error, or timeout. */
+  var checkWatchdog = null;
+  var checkDone = false;
   function goCheck(){
+    checkDone = false;
     show("screen-checking");
     $("checkingNumber").textContent = current.full;
-    $("checkingText").textContent = "checking…";
-    runCheck(current);
+    setTimeout(function(){ runCheck(current); }, 80);
+    var timeoutMs = window.__ghostTestTimeoutMs || 20000;
+    if(checkWatchdog) clearTimeout(checkWatchdog);
+    checkWatchdog = setTimeout(function(){
+      if(!checkDone) finish({
+        status:"unknown", banType:"—", violation:"—", category:"—",
+        appeal:"—", eu:"—", bannedAt:"—", appealFiled:"—",
+        checkedAt:new Date().toISOString(),
+        note:"Timed out after 20s — no connection. Try again."
+      });
+    }, timeoutMs);
   }
 
   /* ---------- the check (honest: no key = Unknown, never faked) ----------
@@ -569,24 +669,24 @@
         var data = null;
         try{ data = JSON.parse(res.text); }catch(e){ data = null; }
         if(res.status===401){
-          fallthrough("Baron — key rejected (401).");
+          fallthrough("Main checker — key rejected (401).");
           return;
         }
         if(res.status===403){
-          fallthrough("Baron — blocked (403).");
+          fallthrough("Main checker — blocked (403).");
           return;
         }
         if(res.status===0){
-          fallthrough("Baron — no connection.");
+          fallthrough("Main checker — no connection.");
           return;
         }
         if(!data || res.status>=400){
-          fallthrough("Baron — error ("+res.status+").");
+          fallthrough("Main checker — error ("+res.status+").");
           return;
         }
         var parsed = normaliseBaron(data, checkedAt);
         if(parsed.status==="unknown"){
-          fallthrough("Baron answered, but its reply had no clear banned/active field — fell back to Malvryx.");
+          fallthrough("Main checker reply had no clear verdict — fell back to the backup checker.");
           return;
         }
         /* Banned: also ask appeal-status for the appeal fields, then finish. */
@@ -603,7 +703,7 @@
         }
         finish(parsed);
       })
-      .catch(function(){ fallthrough("Baron — no connection."); });
+      .catch(function(){ fallthrough("Main checker — no connection."); });
   }
 
   /* Baron v2 response fields are not published, so parse defensively:
@@ -657,7 +757,7 @@
         return (status==="banned" && seen) ? fmtDT(seen) : "—";
       })(baronPick(data, ["banned_at","bannedAt","banned_date","bannedDate"])),
       appealFiled: (function(v){ return (v===undefined||v===null||v==="") ? "—" : fmtDT(v); })(baronPick(data, ["appeal_filed","appealFiled","appeal_filed_at"])),
-      checkedAt:checkedAt, source:"Baron BanCheck Panel (baron0.com)",
+      checkedAt:checkedAt, source:"Main checker",
       note: ""
     };
     return out;
@@ -700,36 +800,36 @@
         var data = null;
         try{ data = JSON.parse(res.text); }catch(e){ data = null; }
         if(res.status===401 || res.status===403){
-          unknownResult("Malvryx — key rejected ("+res.status+")", "Malvryx rejected the key. Check it in Settings.");
+          unknownResult("Backup checker — key rejected ("+res.status+")", "Backup checker rejected the key. Check it in Settings.");
           return;
         }
         if(res.status===0){
-          unknownResult("Malvryx — no connection (0)", "No connection. Try again.");
+          unknownResult("Backup checker — no connection (0)", "No connection. Try again.");
           return;
         }
         if(data && data.code==="SERVICE_ERROR"){
-          unknownResult("Malvryx — checker service unavailable",
-            "Malvryx key accepted, checker service down — try again later.");
+          unknownResult("Backup checker — service unavailable",
+            "Backup key accepted — service down. Try again later.");
           return;
         }
         if(data && data.code==="INVALID_FORMAT"){
-          unknownResult("Malvryx — invalid format",
+          unknownResult("Backup checker — invalid format",
             "Phone must start with + and a country code.");
           return;
         }
         if(data && data.code==="MISSING_PHONE"){
-          unknownResult("Malvryx — missing phone",
-            "Malvryx: phone parameter missing.");
+          unknownResult("Backup checker — missing phone",
+            "Phone parameter missing.");
           return;
         }
         if(data && data.status==="error"){
-          unknownResult("Malvryx — error " + (data.code || res.status),
-            "Malvryx error: " + (data.error || data.code || res.status) + ".");
+          unknownResult("Backup checker — error " + (data.code || res.status),
+            "Backup error: " + (data.error || data.code || res.status) + ".");
           return;
         }
         if(!data || res.status>=400){
-          unknownResult("Malvryx — error "+res.status,
-            "Malvryx error ("+res.status+").");
+          unknownResult("Backup checker — error "+res.status,
+            "Backup error ("+res.status+").");
           return;
         }
         var r = normalise(data, checkedAt);
@@ -738,7 +838,7 @@
       })
       .catch(function(){
         finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
-          bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Malvryx — no connection (0)",
+          bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Backup checker — no connection (0)",
           note:bn + "No connection. Try again."});
       });
     }
@@ -769,12 +869,14 @@
       eu: data.eu!==undefined ? String(data.eu) : "—",
       bannedAt: (status==="banned" && seen) ? fmtDT(seen) : "—",
       appealFiled: data.appeal_filed || data.appealFiled || "—",
-      checkedAt:checkedAt, source:"Malvryx wp-ban-checker",
-      note: status==="unknown" ? "Malvryx reply had no clear banned/active field." : ""
+      checkedAt:checkedAt, source:"Backup checker",
+      note: status==="unknown" ? "Backup reply had no clear banned/active field." : ""
     };
   }
 
   function finish(r){
+    checkDone = true;
+    if(checkWatchdog){ clearTimeout(checkWatchdog); checkWatchdog = null; }
     var hist = recordHistory(digits(current.cc, current.num), r.status);
     var full = current.full;
     $("dPhone").textContent = full;
@@ -782,7 +884,6 @@
     setField("dCategory", r.category); setField("dAppeal", r.appeal); setField("dEu", r.eu);
     setField("dBannedAt", r.bannedAt); setField("dAppealFiled", r.appealFiled);
     $("dCheckedAt").textContent = fmtDT(r.checkedAt);
-    $("dSource").textContent = r.source;
     $("dBannedBy").textContent = r.status==="banned" ? custom("bannedBy") : "—";
     $("honestyNote").textContent = r.note || "";
     var nb = $("userNoteBox");
@@ -835,9 +936,10 @@
         var ph = row.getAttribute("data-phone");
         var defCc = custom("cc");
         var ccUsed = defCc, numUsed = ph;
-        if(ph.indexOf(defCc)===0){ ccUsed = defCc; numUsed = ph.slice(defCc.length); }
-        else if(ph.indexOf("62")===0){ ccUsed = "62"; numUsed = ph.slice(2); }
-        else if(ph.indexOf("234")===0){ ccUsed = "234"; numUsed = ph.slice(3); }
+        var ccs = [defCc, "234", "62"];
+        for(var ci=0; ci<ccs.length; ci++){
+          if(ph.indexOf(ccs[ci])===0){ ccUsed = ccs[ci]; numUsed = ph.slice(ccs[ci].length); break; }
+        }
         $("cc").value = ccUsed;
         $("number").value = numUsed;
         $("historyCard").classList.add("hidden");
@@ -846,16 +948,143 @@
     });
   }
 
+  /* ---------- smart paste (v1.0.7) ----------
+     Reads the clipboard through the native bridge (JS clipboard from a
+     file:// WebView is unreliable) and fills CC + number correctly for
+     "+234 811 194 8764", "2348111948764", "08111948764", "811 194 8764",
+     "(+62) 857-047-1234", "wa.me/2348111948764", and any mix of spaces,
+     dashes or parentheses. */
+  var COMMON_CCS = ["234","62","233","254","256","255","263","260","971","966","964","965","962","353","380","420","385","386","355","359","372","371","370","381","387","382","383","389","373","374","375","995","994","996","998","44","91","27","92","20","49","33","39","34","31","46","47","41","43","61","81","82","86","55","52","51","54","57","58","63","65","60","84","66","90","98","48","36","40","1","7"];
+  function parsePasted(raw){
+    if(!raw) return null;
+    var s = String(raw).replace(/wa\.me\//i,"").replace(/[\s\-\(\)\.]/g,"");
+    var hasPlus = s.charAt(0)==="+";
+    var d = s.replace(/\D/g,"");
+    if(d.length < 7) return null;
+    var defCc = custom("cc");
+    var i, c;
+    if(hasPlus){
+      if(d.indexOf(defCc)===0 && d.length-defCc.length>=7) return {cc:defCc, num:d.slice(defCc.length)};
+      for(i=0;i<COMMON_CCS.length;i++){
+        c = COMMON_CCS[i];
+        if(d.indexOf(c)===0 && d.length-c.length>=7) return {cc:c, num:d.slice(c.length)};
+      }
+      return {cc:defCc, num:d};
+    }
+    if(d.charAt(0)==="0") return {cc:defCc, num:d.replace(/^0+/,"")};
+    if(d.indexOf(defCc)===0 && d.length-defCc.length>=7) return {cc:defCc, num:d.slice(defCc.length)};
+    /* No "+" and no leading 0: a bare local number ("811 194 8764") is
+       far more likely than a foreign number missing its "+". Only
+       accept a guessed country code when it leaves a full national
+       number behind (>= 9 digits) — so "81" does not eat the first
+       two digits of a Nigerian number. Otherwise default CC. */
+    for(i=0;i<COMMON_CCS.length;i++){
+      c = COMMON_CCS[i];
+      if(d.indexOf(c)===0 && d.length-c.length>=9) return {cc:c, num:d.slice(c.length)};
+    }
+    return {cc:defCc, num:d};
+  }
+  function doPaste(){
+    var raw = "";
+    try{ if(bridge && bridge.getClipboardText) raw = bridge.getClipboardText() || ""; }catch(e){}
+    var p = parsePasted(raw);
+    var m = $("inputMsg");
+    if(!p){ m.textContent = "No phone number in clipboard."; m.classList.remove("hidden"); return; }
+    m.classList.add("hidden");
+    $("cc").value = p.cc;
+    $("number").value = p.num;
+    var wrap = document.querySelector(".card.inputcard .inputs");
+    if(wrap){ wrap.classList.remove("flash"); void wrap.offsetWidth; wrap.classList.add("flash"); }
+  }
+
+  /* ---------- updater (v1.0.7) ----------
+     Settings-only, never automatic. Compares the latest GitHub release
+     tag with the installed version; DOWNLOAD hands the APK URL to the
+     native bridge, which downloads it and opens the system installer. */
+  var latestUpdate = null;
+  function cmpVer(a, b){
+    var pa = String(a||"").replace(/^v/,"").split("."), pb = String(b||"").replace(/^v/,"").split(".");
+    for(var i=0;i<Math.max(pa.length,pb.length);i++){
+      var x = parseInt(pa[i]||"0",10)||0, y = parseInt(pb[i]||"0",10)||0;
+      if(x!==y) return x-y;
+    }
+    return 0;
+  }
+  $("btnCheckUpdate").addEventListener("click", function(){
+    var um = $("updateMsg"), row = $("updateRow");
+    row.classList.add("hidden");
+    um.textContent = "Checking for updates…";
+    doRequest("GET", "https://api.github.com/repos/mrai-tech/proj-ghost/releases/latest", {"Accept":"application/vnd.github+json"}, null)
+      .then(function(res){
+        var d = null; try{ d = JSON.parse(res.text); }catch(e){}
+        if(res.status===0 || !d){ um.textContent = "Couldn't check — no connection."; return; }
+        var tag = String(d.tag_name||"");
+        var cur = appVersion();
+        var apk = null;
+        var assets = d.assets || [];
+        for(var i=0;i<assets.length;i++){ if(String(assets[i].name||"").slice(-4)===".apk"){ apk = assets[i].browser_download_url; break; } }
+        if(!tag || cmpVer(tag, cur) <= 0){ um.textContent = "You're on the latest version (v"+cur+")."; return; }
+        if(!apk){ um.textContent = "Update available: "+tag+" — no APK on the release."; return; }
+        latestUpdate = {version: tag.replace(/^v/,""), url: apk};
+        um.textContent = "Update available: "+tag+" — tap Download.";
+        row.classList.remove("hidden");
+      })
+      .catch(function(){ um.textContent = "Couldn't check — no connection."; });
+  });
+  $("btnDownloadUpdate").addEventListener("click", function(){
+    if(!latestUpdate) return;
+    try{
+      if(bridge && bridge.downloadUpdate) bridge.downloadUpdate(latestUpdate.url, latestUpdate.version);
+      else $("updateMsg").textContent = "Download needs the app — open the release page instead.";
+    }catch(e){ $("updateMsg").textContent = "Download failed — try again."; }
+  });
+
+  /* ---------- news (v1.0.7) ----------
+     Latest 5 releases from GitHub, cached on the phone so it works
+     offline. Never a frozen screen: cached news or the offline line. */
+  function renderNews(list){
+    var box = $("newsList");
+    if(!list || !list.length){ box.innerHTML = "<p class='hint'>No news yet — check your connection.</p>"; return; }
+    var html = "";
+    list.forEach(function(n){
+      var dt = n.date ? fmtDT(n.date) : "";
+      html += "<div class='drow' style='display:block;'><b style='font-family:var(--serif); letter-spacing:.12em;'>" + esc(n.version) + "</b>"
+        + (dt ? " <span style='color:var(--ink-dim);'>" + esc(dt) + "</span>" : "")
+        + "<div style='margin-top:4px;'>" + esc(n.notes||"") + "</div></div>";
+    });
+    box.innerHTML = html;
+  }
+  function openNews(){
+    show("screen-news");
+    var cached = null;
+    try{ cached = JSON.parse(store.get("news_cache","null")); }catch(e){}
+    if(cached && cached.length) renderNews(cached);
+    else $("newsList").innerHTML = "<p class='hint'>Loading news…</p>";
+    doRequest("GET", "https://api.github.com/repos/mrai-tech/proj-ghost/releases?per_page=5", {"Accept":"application/vnd.github+json"}, null)
+      .then(function(res){
+        var d = null; try{ d = JSON.parse(res.text); }catch(e){}
+        if(res.status!==200 || !d || !d.length){ if(!cached || !cached.length) renderNews(null); return; }
+        var list = d.slice(0,5).map(function(r){
+          return {version:String(r.tag_name||""), date:r.published_at||"", notes:String(r.body||"").replace(/\s+/g," ").slice(0,200)};
+        });
+        store.set("news_cache", JSON.stringify(list));
+        renderNews(list);
+      })
+      .catch(function(){ if(!cached || !cached.length) renderNews(null); });
+  }
+
   /* ---------- wiring ---------- */
   $("btnNext").addEventListener("click", goConfirm);
+  $("btnPaste").addEventListener("click", doPaste);
   $("btnClose").addEventListener("click", function(){
-    $("number").value=""; $("note").value=""; show("screen-input");
+    $("number").value=""; show("screen-input");
   });
   $("btnEdit").addEventListener("click", function(){ show("screen-input"); });
   $("btnYes").addEventListener("click", goCheck);
+  $("btnRetry").addEventListener("click", function(){ goCheck(); });
   $("btnExit").addEventListener("click", function(){
     $("supportCard").classList.add("hidden");
-    $("number").value=""; $("note").value=""; show("screen-input");
+    $("number").value=""; show("screen-input");
   });
   $("btnSupport").addEventListener("click", function(){ $("supportCard").classList.toggle("hidden"); });
   $("btnSupportClose").addEventListener("click", function(){ $("supportCard").classList.add("hidden"); });
@@ -864,6 +1093,7 @@
     $("setTitle").value = custom("title"); $("setHeader").value = custom("header");
     $("setFooter").value = custom("footer"); $("setBannedBy").value = custom("bannedBy");
     $("setCc").value = custom("cc");
+    $("setNote").value = store.get("note","");
     keyDirty.baron = false; keyDirty.malvryx = false;
     show("screen-settings");
   }
@@ -892,6 +1122,7 @@
     store.set("custom_header", $("setHeader").value.trim());
     store.set("custom_footer", $("setFooter").value.trim());
     store.set("custom_bannedBy", $("setBannedBy").value.trim());
+    store.set("note", $("setNote").value.trim());
     var cc = $("setCc").value.replace(/\D/g,"");
     store.set("custom_cc", cc);
     if(cc) $("cc").value = cc;
@@ -910,54 +1141,71 @@
   });
   $("btnLogo").addEventListener("click", function(){
     var mc = $("menuCard");
+    var opening = mc.classList.contains("hidden");
     mc.classList.toggle("hidden");
     $("aboutCard").classList.add("hidden");
-    this.classList.toggle("pressed", !mc.classList.contains("hidden"));
+    this.classList.toggle("pressed", opening);
+    if(opening){
+      mc.classList.remove("open");
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ mc.classList.add("open"); }); });
+    } else mc.classList.remove("open");
   });
   $("menuSettings").addEventListener("click", function(){ $("menuCard").classList.add("hidden"); openSettings(); });
   $("menuHistory").addEventListener("click", function(){
     $("menuCard").classList.add("hidden");
     show("screen-input"); renderHistory(); $("historyCard").classList.remove("hidden");
   });
+  $("menuNews").addEventListener("click", function(){
+    $("menuCard").classList.add("hidden");
+    openNews();
+  });
+  $("btnNewsBack").addEventListener("click", function(){ show("screen-input"); });
   $("menuAbout").addEventListener("click", function(){
     $("menuCard").classList.add("hidden");
     $("aboutTitle").textContent = "PROJ GHOST v" + appVersion();
-    $("aboutText").textContent = "WhatsApp ban checker. Baron first, Malvryx fallback. No key = Unknown.";
+    $("aboutText").textContent = "WhatsApp ban checker. Checks run on this phone. No key = Unknown, never faked.";
     $("aboutCard").classList.remove("hidden");
   });
   $("btnAboutClose").addEventListener("click", function(){ $("aboutCard").classList.add("hidden"); });
   $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); applyCustom(); show("screen-input"); });
   $("btnTestBaron").addEventListener("click", function(){
     var k = effectiveBaronKey();
-    if(!k){ $("settingsMsg").textContent = "No Baron key to test — paste one first."; return; }
-    $("settingsMsg").textContent = "Testing Baron…";
+    if(!k){ $("settingsMsg").textContent = "No main key to test — add one first."; return; }
+    $("settingsMsg").textContent = "Testing checker…";
     doRequest("GET", "https://baron0.com/api/v2/me", {"Authorization":"Bearer "+k, "Accept":"application/json"}, null)
       .then(function(res){
-        if(res.status===200) $("settingsMsg").textContent = "Baron OK — key accepted.";
-        else if(res.status===401) $("settingsMsg").textContent = "Baron key rejected (401) — re-copy it from the panel.";
-        else if(res.status===403) $("settingsMsg").textContent = "Baron blocked (403).";
-        else if(res.status===0) $("settingsMsg").textContent = "Baron unreachable — no connection.";
-        else $("settingsMsg").textContent = "Baron error ("+res.status+").";
+        if(res.status===200) $("settingsMsg").textContent = "Checker OK — key accepted.";
+        else if(res.status===401) $("settingsMsg").textContent = "Checker key rejected (401) — re-copy the key.";
+        else if(res.status===403) $("settingsMsg").textContent = "Checker blocked (403).";
+        else if(res.status===0) $("settingsMsg").textContent = "Checker unreachable — no connection.";
+        else $("settingsMsg").textContent = "Checker error ("+res.status+").";
       })
-      .catch(function(){ $("settingsMsg").textContent = "Baron unreachable — no connection."; });
+      .catch(function(){ $("settingsMsg").textContent = "Checker unreachable — no connection."; });
   });
   $("btnTestMalvryx").addEventListener("click", function(){
     var k = effectiveKey();
-    if(!k){ $("settingsMsg").textContent = "No Malvryx key to test — paste one first."; return; }
-    $("settingsMsg").textContent = "Testing Malvryx…";
+    if(!k){ $("settingsMsg").textContent = "No backup key to test — add one first."; return; }
+    $("settingsMsg").textContent = "Testing backup…";
     doRequest("GET", MALVRYX_URL + "?phone=" + encodeURIComponent("+2348108137910"), {"X-API-Key":k, "Accept":"application/json"}, null)
       .then(function(res){
         var d = null; try{ d = JSON.parse(res.text); }catch(e){}
-        if(d && d.code==="SERVICE_ERROR") $("settingsMsg").textContent = "Malvryx key OK — checker service down.";
-        else if(res.status===200) $("settingsMsg").textContent = "Malvryx OK.";
-        else if(res.status===401 || res.status===403) $("settingsMsg").textContent = "Malvryx key rejected ("+res.status+").";
-        else if(res.status===0) $("settingsMsg").textContent = "Malvryx unreachable — no connection.";
-        else $("settingsMsg").textContent = "Malvryx error ("+res.status+").";
+        if(d && d.code==="SERVICE_ERROR") $("settingsMsg").textContent = "Backup key OK — service down.";
+        else if(res.status===200) $("settingsMsg").textContent = "Backup OK.";
+        else if(res.status===401 || res.status===403) $("settingsMsg").textContent = "Backup key rejected ("+res.status+").";
+        else if(res.status===0) $("settingsMsg").textContent = "Backup unreachable — no connection.";
+        else $("settingsMsg").textContent = "Backup error ("+res.status+").";
       })
-      .catch(function(){ $("settingsMsg").textContent = "Malvryx unreachable — no connection."; });
+      .catch(function(){ $("settingsMsg").textContent = "Backup unreachable — no connection."; });
   });
   $("number").addEventListener("keydown", function(e){ if(e.key==="Enter") goConfirm(); });
 
+  /* v1.0.7: default country code is now 234 (was 62). One-time
+     migration — a stored "62" was the OLD default, not a deliberate
+     choice, so treat it as unset. Any other saved CC is kept. */
+  if(store.get("defaults_v","")!=="2"){
+    if(store.get("custom_cc","")==="62") store.del("custom_cc");
+    store.set("defaults_v","2");
+  }
   applyCustom();
   refreshKeyState();
   show("screen-input");

@@ -11,12 +11,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.net.HttpURLConnection
 import java.net.URL
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import app.mrai.ghost.databinding.ActivityMainBinding
 
 /**
- * Proj Ghost v1.0.6 — WhatsApp ban checker, Ghost theme.
+ * Proj Ghost v1.0.7 — WhatsApp ban checker, Ghost theme.
  *
  * The whole UI is a self-contained local web page
  * (android/app/src/main/assets/ghost/index.html) loaded in this WebView,
@@ -56,9 +55,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getVersion(): String = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.6"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.7"
         } catch (_: Exception) {
-            "1.0.6"
+            "1.0.7"
         }
 
         /**
@@ -86,6 +85,36 @@ class MainActivity : AppCompatActivity() {
             BuildConfig.BARON_API_KEY
         } catch (_: Exception) {
             ""
+        }
+
+        /**
+         * Smart paste (v1.0.7): the clipboard text for the JS parser.
+         * JS clipboard from a file:// WebView is unreliable, so the app
+         * reads it natively. "" when the clipboard is empty / not text.
+         * Called only when the user taps PASTE (foreground), so the
+         * Android 10+ background-clipboard restriction does not apply.
+         */
+        @JavascriptInterface
+        fun getClipboardText(): String = try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val clip = cm.primaryClip
+            if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0)?.coerceToText(this@MainActivity)?.toString() ?: ""
+            } else ""
+        } catch (_: Exception) {
+            ""
+        }
+
+        /**
+         * Updater download (v1.0.7): the Settings CHECK FOR UPDATES flow
+         * hands the release APK URL here; UpdateChecker downloads it and
+         * opens the system installer. Only ever called from a user tap.
+         */
+        @JavascriptInterface
+        fun downloadUpdate(apkUrl: String, version: String) {
+            UpdateChecker.downloadAndInstall(
+                this@MainActivity, UpdateChecker.Update(version, apkUrl, "")
+            )
         }
 
         /**
@@ -169,21 +198,9 @@ class MainActivity : AppCompatActivity() {
             loadUrl("file:///android_asset/ghost/index.html")
         }
 
-        // --- Auto update check: silent unless an update exists ------------
-        if (prefs.getBoolean("auto_update", true)) {
-            UpdateChecker.check(this) { update ->
-                if (update != null) showUpdateDialog(update)
-            }
-        }
-    }
-
-    private fun showUpdateDialog(update: UpdateChecker.Update) {
-        AlertDialog.Builder(this)
-            .setTitle("Update available — v${update.versionName}")
-            .setMessage("A new Proj Ghost is out." + if (update.notes.isNotBlank()) "\n\n${update.notes}" else "")
-            .setPositiveButton("Update") { _, _ -> UpdateChecker.downloadAndInstall(this, update) }
-            .setNegativeButton("Later", null)
-            .show()
+        // v1.0.7: NO automatic update check. Updates are Settings-only —
+        // the user taps CHECK FOR UPDATES; nothing phones home on launch.
+        // UpdateChecker is still used for the manual download (bridge).
     }
 
     override fun onBackPressed() {

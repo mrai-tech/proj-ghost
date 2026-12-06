@@ -233,3 +233,96 @@ stubbed to fail loudly. **D 67/67, zero console/page errors.**
 Screenshots: `docs/ui-check/ghost-v7-1-settings.png`,
 `ghost-v7-2-settings-saved.png`, `ghost-v7-3-history.png`,
 `ghost-v7-4-result.png`.
+
+## Re-check v1.0.7 — Source gone, note in Settings, smart paste, CC 234, brand-free, frozen-check fix, updater, news, iOS motion (6 Dec 2026 ~02:45 WAT)
+
+Headless Chromium (`/opt/meta-chromium/chrome`, Hatch WebGL
+domain-policy flags), 390×844, DSF 2.77, GhostBridge mocked
+(getDefaultKey → TESTBACKUPKEY, getDefaultBaronKey → TESTMAINKEY,
+getVersion → 1.0.7, getClipboardText configurable, downloadUpdate
+recorded), fetch stubbed to fail loudly except in the delayed/never
+scenarios. **E 72/72, zero console/page errors.**
+
+- **Frozen-checking cause (proven):** v1.0.6 called `runCheck()` in the
+  same tick as `show("screen-checking")`, and the native bridge call
+  is SYNCHRONOUS — it blocks the JS thread for up to 15s, so the
+  checking screen never got a paint and the app looked frozen on the
+  confirm screen. Fix: the screen paints first (80ms setTimeout),
+  the ring spins, and a hard 20s JS watchdog guarantees the result
+  screen ALWAYS appears. Verified: delayed (1.5s) check shows the
+  checking screen alive (ring spinning, number pulsing) then lands on
+  Banned; a synchronously-throwing bridge still reaches a result
+  (Unknown); a never-resolving check hits the watchdog at ~1.5s
+  (test override) → Unknown + RETRY, and RETRY re-runs the whole
+  thing. RETRY button is on the result screen.
+- **Source row gone:** no `#dSource` element, no "Source" text
+  anywhere in the result. Diagnostics live only in the Settings test
+  lines now.
+- **Note moved:** no `#note` field on the home screen. Note is a
+  Settings field, saved with SAVE ALL, shown plainly on the result
+  with no label and no disclaimer ("my plain note" verified).
+- **Smart paste:** 7 formats verified — `+234 811 194 8764`,
+  `2348111948764`, `08111948764`, `811 194 8764`, `(+62) 857-047-1234`,
+  `wa.me/2348111948764`, `+1 555 123 4567` — all split correctly.
+  One real bug caught by the run: bare `811 194 8764` first matched
+  country code `81` (Japan). Fixed: in the no-`+` branch a guessed CC
+  must now leave >= 9 digits behind, otherwise it is a local number
+  in the default country. No-number clipboard shows one short line;
+  pasted fields flash to confirm what got filled.
+- **Default CC 234:** fresh load shows 234; a stored `62` (the old
+  default) migrates to 234 via a `defaults_v` flag; a deliberately
+  saved `44` is kept.
+- **Brand-free UI:** no Baron / Malvryx / baron0 / malvryx in any
+  visible text — home, result, Settings, About all checked. Settings
+  labels are MAIN CHECKER KEY / BACKUP CHECKER KEY; test buttons are
+  TEST CHECKER / TEST BACKUP with brand-free result lines; key-state
+  line is one short line ("Live checks are on."). Remaining brand
+  mentions in `index.html` are code identifiers, comments and URLs
+  only. README user-facing sections rewritten brand-free; internals
+  live in a marked "For developers" section.
+- **Settings:** exactly six visible buttons — SAVE ALL / TEST CHECKER /
+  TEST BACKUP / CHECK FOR UPDATES / BACK / RESET. SAVE ALL saves both
+  keys (trimmed) + title/header/footer/banned-by/CC/note in one tap;
+  all stick. TEST CHECKER → "Checker OK — key accepted."; TEST BACKUP
+  → "Backup key OK — service down."
+- **Updater:** CHECK FOR UPDATES against the GitHub releases API —
+  v1.0.8 available shows "Update available: v1.0.8 — tap Download."
+  + Download button, which calls the native bridge with the APK URL;
+  on v1.0.7 it says "You're on the latest version (v1.0.7)."; no
+  connection gives "Couldn't check — no connection." No automatic
+  check on launch any more (removed from MainActivity).
+- **News:** logo menu → News renders the latest releases (version +
+  date + notes), cached in SharedPreferences; offline with cache shows
+  the cached news, offline with an empty cache shows "No news yet —
+  check your connection." Never a frozen screen.
+- **Full flow:** `+234 811 194 8764` → Banned, hard_ban, violation
+  from `violation_label`, appeal merged, native POST verified, zero
+  fetch() calls.
+
+### Motion (v1.0.7) — iOS-style, transform/opacity only
+
+- Screen changes: outgoing fades + slides ~8px out over ~220ms,
+  incoming fades + slides up over ~320ms,
+  `cubic-bezier(0.22, 1, 0.36, 1)`; screens stay in the DOM during the
+  animation (visibility + opacity, not display:none mid-transition).
+  Verified mid-transition: confirm-screen opacity is mid-flight at
+  ~100ms and exactly 1 by ~350ms — no flash, no stuck mid-state.
+- Cards: soft pop-in, scale 0.97 → 1 + fade, ~340ms,
+  `cubic-bezier(0.34, 1.56, 0.64, 1)` (subtle spring).
+- Buttons: press state scale(0.96) + slight opacity dip, springing
+  back over ~180ms; logo button scale(0.92) on tap.
+- Checking: continuously rotating ring (CSS keyframes, 1s linear,
+  transform-only) + pulsing number + blinking dots.
+- Menu: opens with fade + slide-down, items stagger in 30ms apart.
+- Inputs: focus underline grows (border-color + box-shadow
+  transition); pasted fields flash once.
+- Reduced motion: a `prefers-reduced-motion` media query shortens
+  everything to a plain fade; the JS `show()` also skips the slide
+  when the query matches.
+
+Screenshots: `docs/ui-check/ghost-v8-1-input.png`,
+`ghost-v8-2-confirm-mid.png`, `ghost-v8-3-checking.png`,
+`ghost-v8-4-result.png`, `ghost-v8-5-settings.png`,
+`ghost-v8-6-news.png`, `ghost-v8-7-transition-100ms.png`,
+`ghost-v8-8-transition-300ms.png`, `ghost-v8-9-updater.png`
+("Update available: v1.0.8 — tap Download.").

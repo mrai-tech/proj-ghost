@@ -11,8 +11,8 @@ android {
         applicationId = "app.mrai.ghost"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.0.7"
 
         // v1.0.3: Mrai's Malvryx key is the built-in default, injected at
         // build time from the MALVRYX_API_KEY GitHub Actions secret (repo
