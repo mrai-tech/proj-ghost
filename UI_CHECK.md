@@ -190,3 +190,46 @@ httpGet/httpPostJson mocked per scenario, fetch stubbed.
 Screenshots: `docs/ui-check/ghost-v6-1-result.png`,
 `ghost-v6-2-home.png`, `ghost-v6-3-confirm.png`,
 `ghost-v6-4-result-1080.png`.
+
+## Re-check v1.0.6 — exact Baron key + Settings redesign (6 Dec 2026 ~02:10 WAT)
+
+Headless Chromium (`/opt/meta-chromium/chrome`, Hatch WebGL
+domain-policy flags), 390×844, DSF 2.77, GhostBridge mocked
+(getDefaultKey → TESTMALVRYXKEY, getDefaultBaronKey → TESTBARONKEY,
+getVersion → 1.0.6), httpGet/httpPostJson mocked per scenario, fetch
+stubbed to fail loudly. **D 67/67, zero console/page errors.**
+
+- Settings has exactly five buttons — SAVE ALL / TEST BARON /
+  TEST MALVRYX / BACK / RESET — and the old Save custom / Save key /
+  Clear key / Save+Clear Baron key / Clear history buttons are gone.
+- SAVE ALL saves title, header, footer, banned-by, default CC and
+  both keys (whitespace/newline stripped) in one tap ("Saved."); all
+  stick across a reload; key fields show masked dots; the effective
+  Baron key after reload is the SAVED one (native /me call carries it,
+  not the built-in). SAVE ALL with untouched key fields leaves both
+  keys alone. An emptied key field + SAVE ALL clears that key and
+  opts out of the built-in default; re-saving clears the opt-out.
+- TEST BARON → "Baron OK — key accepted."; TEST MALVRYX →
+  "Malvryx key OK — checker service down." BACK returns to input with
+  the saved header/title/CC showing. RESET restores title/CC/fields
+  to the Ghost defaults and does not touch either key (TEST BARON
+  still OK afterwards).
+- CLEAR HISTORY moved to the History screen (small text button at the
+  bottom of the list); it empties the list and the store. No Clear
+  History button in Settings any more.
+- Full Baron flow with the exact live response shape
+  (`violation_label`, `violation_category`, `in_app_ban_appeal`,
+  `is_eu`, empty `violation_reason`): `+234 811 194 8764` → Banned,
+  hard_ban, "Not allowed to use WhatsApp", category unknown, appeal
+  "Rejected — Permanent Ban" merged from appeal-status, EU No,
+  banned at "—", source "Baron BanCheck Panel", native POST verified
+  with the saved key, zero fetch() calls. No "User note" disclaimer
+  text anywhere.
+- The two first-run failures were test-assertion bugs, not app bugs:
+  the mock records the full "Authorization: Bearer …" header value,
+  and the checks compared against the bare token. Fixed in the
+  harness; the app code was correct.
+
+Screenshots: `docs/ui-check/ghost-v7-1-settings.png`,
+`ghost-v7-2-settings-saved.png`, `ghost-v7-3-history.png`,
+`ghost-v7-4-result.png`.

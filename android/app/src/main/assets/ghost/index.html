@@ -330,24 +330,17 @@
       <div class="field"><label>BANNED BY (NAME ON RESULTS)</label><input id="setBannedBy" maxlength="40" placeholder="Mrai"></div>
       <div class="field"><label>DEFAULT COUNTRY CODE</label><input id="setCc" inputmode="numeric" maxlength="4" placeholder="62"></div>
       <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnSaveCustom">Save custom</button>
-        <button class="ghostbtn" type="button" id="btnResetCustom">Reset</button>
-      </div>
-      <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnSaveBaronKey">Save Baron key</button>
-        <button class="ghostbtn" type="button" id="btnClearBaronKey">Clear Baron key</button>
+        <button class="ghostbtn" type="button" id="btnSaveAll">Save all</button>
       </div>
       <div class="rowbtns">
         <button class="ghostbtn" type="button" id="btnTestBaron">Test Baron</button>
         <button class="ghostbtn" type="button" id="btnTestMalvryx">Test Malvryx</button>
       </div>
       <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnSaveKey">Save key</button>
-        <button class="ghostbtn" type="button" id="btnClearKey">Clear key</button>
+        <button class="ghostbtn" type="button" id="btnBackSettings">Back</button>
       </div>
       <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnBackSettings">Back</button>
-        <button class="ghostbtn" type="button" id="btnClearHistory">Clear history</button>
+        <button class="ghostbtn" type="button" id="btnResetCustom">Reset</button>
       </div>
       <p class="hint" id="settingsMsg"></p>
     </div></div>
@@ -428,10 +421,9 @@
      baron0.com, injected at build time from the BARON_API_KEY Actions
      secret into BuildConfig. Same rule as Malvryx: only a default when
      no key is saved and the user has not opted out. Never shown on
-     screen. NOTE 5 Dec 2026: the key transcribed from Mrai's screenshot
-     still returns 401 "Invalid or expired API key" from baron0.com, so
-     Baron checks fall through to Malvryx until the exact key is pasted
-     in Settings (copy it from the panel — never re-type a screenshot). */
+     screen. v1.0.6: the secret now holds the EXACT key Mrai pasted in
+     chat (6 Dec 02:06 WAT), live-tested 200 — the earlier screenshot
+     transcription 401d, so never transcribe the key from a screenshot. */
   var DEFAULT_BARON_KEY = "";
   try{ if(bridge && bridge.getDefaultBaronKey) DEFAULT_BARON_KEY = bridge.getDefaultBaronKey() || ""; }catch(e){}
   function effectiveBaronKey(){
@@ -615,7 +607,14 @@
   }
 
   /* Baron v2 response fields are not published, so parse defensively:
-     look under any common name, nested or flat. Never invent a field. */
+     look under any common name, nested or flat. Never invent a field.
+     Live response, 6 Dec 2026 (POST /api/v2/check):
+     {"banned":true,"mod_ban":false,"ban_type":"hard_ban",
+      "violation_label":"Not allowed to use WhatsApp",
+      "violation_category":"unknown","violation_reason":"",
+      "in_app_ban_appeal":true,"is_eu":false}
+     No banned_at / appeal_filed in the check reply — those come from
+     GET /api/v2/appeal-status (mergeAppeal below) or local history. */
   function baronPick(o, names){
     if(!o || typeof o!=="object") return undefined;
     for(var i=0;i<names.length;i++){ if(o[names[i]]!==undefined && o[names[i]]!==null) return o[names[i]]; }
@@ -634,14 +633,25 @@
        rs==="clean" || rs==="ok" || rs==="registered") status = "active";
     var seen = firstSeen(digits(current.cc, current.num));
     var banType = baronPick(data, ["ban_type","banType","type"]);
-    var violation = baronPick(data, ["violation","reason","violation_reason","violationReason"]);
+    /* violation_label FIRST: violation_reason is "" in the live reply,
+       and baronPick returns the first non-null value, so picking
+       violation_reason before the label would show a blank field. */
+    var violation = baronPick(data, ["violation_label","violationLabel","violation","reason","violation_reason","violationReason"]);
     var out = {
       status:status,
       banType: banType===undefined ? "—" : String(banType),
-      violation: violation===undefined ? "—" : String(violation),
-      category: (function(v){ return v===undefined ? "—" : String(v); })(baronPick(data, ["category"])),
-      appeal: (function(v){ return v===undefined ? "—" : String(v); })(baronPick(data, ["appeal","appeal_status","appealStatus"])),
-      eu: (function(v){ return v===undefined ? "—" : String(v); })(baronPick(data, ["eu","is_eu","isEu"])),
+      violation: (violation===undefined || violation==="") ? "—" : String(violation),
+      category: (function(v){ return v===undefined ? "—" : String(v); })(baronPick(data, ["violation_category","violationCategory","category"])),
+      appeal: (function(v){
+        if(v===undefined) return "—";
+        if(typeof v==="boolean") return v ? "Available" : "—";
+        return String(v);
+      })(baronPick(data, ["appeal","appeal_status","appealStatus","in_app_ban_appeal","inAppBanAppeal"])),
+      eu: (function(v){
+        if(v===undefined) return "—";
+        if(typeof v==="boolean") return v ? "Yes" : "No";
+        return String(v);
+      })(baronPick(data, ["eu","is_eu","isEu"])),
       bannedAt: (function(v){
         if(v!==undefined && v!==null && v!=="") return fmtDT(v);
         return (status==="banned" && seen) ? fmtDT(seen) : "—";
@@ -814,7 +824,12 @@
     list.forEach(function(h){
       html += "<div class='hrow' data-phone='"+esc(h.phone)+"'><span>+"+esc(h.phone)+"</span><span class='s'>"+esc(h.last_status||"unknown")+" · "+esc(fmtDT(h.last_checked_at))+"</span></div>";
     });
+    html += "<div class='center'><button type='button' id='btnClearHistory2' style='background:transparent;border:0;color:var(--ink-dim);font-family:var(--serif);font-size:12px;letter-spacing:.25em;padding:12px 8px 4px;cursor:pointer;'>CLEAR HISTORY</button></div>";
     box.innerHTML = html;
+    var ch = $("btnClearHistory2");
+    if(ch) ch.addEventListener("click", function(e){
+      e.stopPropagation(); saveHistory([]); renderHistory();
+    });
     box.querySelectorAll(".hrow").forEach(function(row){
       row.addEventListener("click", function(){
         var ph = row.getAttribute("data-phone");
@@ -849,9 +864,30 @@
     $("setTitle").value = custom("title"); $("setHeader").value = custom("header");
     $("setFooter").value = custom("footer"); $("setBannedBy").value = custom("bannedBy");
     $("setCc").value = custom("cc");
+    keyDirty.baron = false; keyDirty.malvryx = false;
     show("screen-settings");
   }
-  $("btnSaveCustom").addEventListener("click", function(){
+  /* SAVE ALL (v1.0.6) — the only save button in Settings. Saves both
+     keys + all customisation in one tap. A key field is only touched
+     when the user actually edited it (keyDirty): masked dots mean
+     unchanged, a new value is saved (whitespace stripped), and an
+     emptied field clears that key AND opts out of the built-in default
+     — otherwise SAVE ALL with untouched empty key fields would kill
+     the built-in keys. Custom fields are always saved (trimmed). */
+  var keyDirty = {baron:false, malvryx:false};
+  $("baronKey").addEventListener("input", function(){ keyDirty.baron = true; });
+  $("apiKey").addEventListener("input", function(){ keyDirty.malvryx = true; });
+  function saveKeyField(inputId, dirty, storeKey, optoutKey){
+    if(!dirty) return;
+    var raw = $(inputId).value;
+    if(raw.indexOf("•")!==-1) return; // dots = unchanged
+    var v = cleanKey(raw);
+    if(v){ store.set(storeKey, v); store.del(optoutKey); }
+    else { store.del(storeKey); store.set(optoutKey, "1"); }
+  }
+  $("btnSaveAll").addEventListener("click", function(){
+    saveKeyField("baronKey", keyDirty.baron, "baron_key", "baron_key_optout");
+    saveKeyField("apiKey", keyDirty.malvryx, "malvryx_key", "malvryx_key_optout");
     store.set("custom_title", $("setTitle").value.trim());
     store.set("custom_header", $("setHeader").value.trim());
     store.set("custom_footer", $("setFooter").value.trim());
@@ -859,9 +895,14 @@
     var cc = $("setCc").value.replace(/\D/g,"");
     store.set("custom_cc", cc);
     if(cc) $("cc").value = cc;
+    keyDirty.baron = false; keyDirty.malvryx = false;
     applyCustom();
-    $("settingsMsg").textContent = "Custom look saved.";
+    refreshKeyState();
+    $("settingsMsg").textContent = "Saved.";
   });
+  /* RESET (v1.0.6) — customisation ONLY, back to the Ghost defaults.
+     It never touches either API key. On its own row so it can't be
+     tapped by accident. */
   $("btnResetCustom").addEventListener("click", function(){
     ["title","header","footer","bannedBy","cc"].forEach(function(k){ store.del("custom_"+k); });
     $("cc").value = CUSTOM_DEFAULTS.cc; applyCustom(); openSettings();
@@ -886,28 +927,6 @@
   });
   $("btnAboutClose").addEventListener("click", function(){ $("aboutCard").classList.add("hidden"); });
   $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); applyCustom(); show("screen-input"); });
-  $("btnSaveKey").addEventListener("click", function(){
-    var v = cleanKey($("apiKey").value);
-    if(v && v.indexOf("•")===-1){ store.set("malvryx_key", v); store.del("malvryx_key_optout"); $("settingsMsg").textContent = "Key saved."; }
-    else if(v.indexOf("•")!==-1){ $("settingsMsg").textContent = "Key unchanged."; }
-    else { $("settingsMsg").textContent = "Paste a key first."; }
-    refreshKeyState();
-  });
-  $("btnClearKey").addEventListener("click", function(){
-    store.del("malvryx_key"); store.set("malvryx_key_optout", "1"); $("apiKey").value=""; refreshKeyState();
-    $("settingsMsg").textContent = "Key cleared.";
-  });
-  $("btnSaveBaronKey").addEventListener("click", function(){
-    var v = cleanKey($("baronKey").value);
-    if(v && v.indexOf("•")===-1){ store.set("baron_key", v); store.del("baron_key_optout"); $("settingsMsg").textContent = "Baron key saved."; }
-    else if(v.indexOf("•")!==-1){ $("settingsMsg").textContent = "Baron key unchanged."; }
-    else { $("settingsMsg").textContent = "Paste a Baron key first."; }
-    refreshKeyState();
-  });
-  $("btnClearBaronKey").addEventListener("click", function(){
-    store.del("baron_key"); store.set("baron_key_optout", "1"); $("baronKey").value=""; refreshKeyState();
-    $("settingsMsg").textContent = "Baron key cleared — Malvryx fallback now.";
-  });
   $("btnTestBaron").addEventListener("click", function(){
     var k = effectiveBaronKey();
     if(!k){ $("settingsMsg").textContent = "No Baron key to test — paste one first."; return; }
@@ -936,9 +955,6 @@
         else $("settingsMsg").textContent = "Malvryx error ("+res.status+").";
       })
       .catch(function(){ $("settingsMsg").textContent = "Malvryx unreachable — no connection."; });
-  });
-  $("btnClearHistory").addEventListener("click", function(){
-    saveHistory([]); $("settingsMsg").textContent = "History cleared.";
   });
   $("number").addEventListener("keydown", function(e){ if(e.key==="Enter") goConfirm(); });
 

@@ -11,8 +11,8 @@ android {
         applicationId = "app.mrai.ghost"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.5"
+        versionCode = 7
+        versionName = "1.0.6"
 
         // v1.0.3: Mrai's Malvryx key is the built-in default, injected at
         // build time from the MALVRYX_API_KEY GitHub Actions secret (repo
@@ -24,9 +24,10 @@ android {
         val malvryxKey = System.getenv("MALVRYX_API_KEY") ?: ""
         buildConfigField("String", "MALVRYX_API_KEY", "\"${malvryxKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         // v1.0.4: same pattern for Baron's key (repo secret BARON_API_KEY).
-        // NOTE: the key transcribed from Mrai's screenshot still 401s on
-        // baron0.com, so the built-in default may be wrong until the exact
-        // key is pasted in Settings - the app falls back to Malvryx.
+        // v1.0.6: the secret now holds the EXACT key Mrai pasted in chat
+        // (6 Dec 02:06 WAT) — live-tested 200 on GET /api/v2/me (plan
+        // unlimited) and on POST /api/v2/check. The earlier screenshot
+        // transcription 401d; never transcribe the key from a screenshot.
         val baronKey = System.getenv("BARON_API_KEY") ?: ""
         buildConfigField("String", "BARON_API_KEY", "\"${baronKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
     }

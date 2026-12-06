@@ -508,3 +508,65 @@ disclaimers everywhere should go.
   BuildConfig — checked by byte search, value never printed).
 - Install: uninstall v1.0.4 first (fresh debug key again), then
   install with Universal Installer first.
+
+## v1.0.6 — exact Baron key as built-in default + Settings redesign (6 Dec 2026, ~02:06 WAT)
+
+Mrai pasted his exact Baron Panel key in chat and it tested live on the
+spot: `GET /api/v2/me` → 200, plan "unlimited", env "live", scopes
+check:read / appeal:read / appeal:submit / bulk:read / webhook:write /
+stats:read, limits checksPerDay 1000000000. `POST /api/v2/check`
+`{"number":"+2348108137910"}` → 200,
+`{"banned":true,"mod_ban":false,"ban_type":"hard_ban","violation_label":"Not allowed to use WhatsApp","violation_category":"unknown","violation_reason":"","in_app_ban_appeal":true,"is_eu":false}`.
+The v1.0.4/v1.0.5 built-in key was the wrong screenshot transcription
+(the real key has lowercase L where OCR read 1, e.g. "B9l0Tnntp" and
+"Rrld3pHL") — and whatever he typed on the phone was not the exact
+string either. The fix: the EXACT key from his message is now the
+built-in default (GitHub Actions secret `BARON_API_KEY`, updated 6 Dec
+01:08 UTC, verified by name only), so Baron works out of the box with
+no pasting. Never transcribe a key from a screenshot again.
+
+- **Parser now maps the real Baron fields** (verified in node against
+  the exact live response): `banned` → status, `ban_type`,
+  `violation_label` (picked FIRST — `violation_reason` is `""` in the
+  live reply and the old pick list returned that empty string, so the
+  Violation row showed blank), `violation_category`, `in_app_ban_appeal`
+  (true → "Available"), `is_eu` (boolean → "Yes"/"No"). No `banned_at`
+  / `appeal_filed` in the check reply — those still come from
+  `GET /api/v2/appeal-status` (merged) or local first-seen history.
+  Node test: banned case → Banned / hard_ban / "Not allowed to use
+  WhatsApp" / unknown / Available / No; active case → Active / — / Yes.
+- **Settings redesigned to exactly five buttons** (Mrai: "fix the save
+  button and everything in settings… One button could save all. While
+  two tests the apis. And one exit/reset"): **SAVE ALL** — saves both
+  keys + all customisation in one tap ("Saved."); **TEST BARON**;
+  **TEST MALVRYX**; **BACK** (exit to input); **RESET** — customisation
+  only, on its own row, never touches either key. Removed: "Save
+  custom", "Save key", "Clear key", "Save/Clear Baron key" and "Clear
+  history" (history clearing moved to the History screen itself, small
+  CLEAR HISTORY text button at the bottom of the list). Keys are only
+  touched when actually edited (dirty flag): masked dots mean
+  unchanged, a new value is saved trimmed, an emptied field clears
+  that key and opts out of the built-in default — so SAVE ALL with
+  untouched empty key fields does NOT kill the built-in keys.
+- **Headless verification (Chromium, 390×844, DSF 2.77, 6 Dec 2026):
+  D 67/67, zero console/page errors.** Settings: exactly the five
+  buttons, old ones gone; SAVE ALL saves title/header/footer/banned-by/
+  CC + both keys trimmed in one tap; all stick across reload; TEST
+  BARON / TEST MALVRYX show result lines; BACK returns; RESET restores
+  defaults without touching keys; emptied key field + SAVE ALL clears
+  that key (opt-out) and re-saving clears the opt-out; CLEAR HISTORY
+  on the History screen empties the list. Full Baron flow with the
+  live response shape: `+234 811 194 8764` → Banned, hard_ban,
+  violation shown, appeal "Rejected — Permanent Ban" merged, EU No,
+  source "Baron BanCheck Panel", native POST verified with the saved
+  key, zero fetch() calls. Screenshots:
+  `docs/ui-check/ghost-v7-1-settings.png`,
+  `ghost-v7-2-settings-saved.png`, `ghost-v7-3-history.png`,
+  `ghost-v7-4-result.png`.
+
+## APK — v1.0.6 (debug, exact Baron key + Settings redesign)
+
+- File: `~/workspace/your_files/Ghost-1.0.6.apk` — SHA-256
+  (filled in after the build lands — see below).
+- Install: uninstall v1.0.5 first (fresh debug key again), then
+  install with Universal Installer first.
