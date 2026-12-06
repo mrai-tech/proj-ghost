@@ -493,7 +493,18 @@ disclaimers everywhere should go.
 
 ## APK — v1.0.5 (debug, native bridge + readability + notes removed)
 
-- File: `~/workspace/your_files/Ghost-1.0.5.apk` — size and SHA-256
-  below once the build lands (to be filled in after the Actions run).
+- File: `~/workspace/your_files/Ghost-1.0.5.apk` — **5,720,180 bytes
+  (5.5 MB)**, SHA-256
+  `7c2409afb4fde5d662620e18d236c219302d1461044dea728247a2f7fb0c2bde`.
+- Verified: `apksigner verify` v1+v2+v3 true (min-sdk 21 check),
+  zipaligned; aapt: package `app.mrai.ghost`, versionCode `6`,
+  versionName `1.0.5`, minSdk 24 / targetSdk 35.
+- Certificate (debug, GitHub runner key):
+  SHA-256 `35e5b92d76b22e9b1446a6e4b053175b468c52287fbd80d2d35cc1f95b783701`.
+  Fresh runner key again — it will NOT install over v1.0.4.
+- Build: Actions run `47588707209`, conclusion `success`
+  (commit `c4457bdd`); release `v1.0.5`. The Baron key's presence in
+  the built APK was verified on this VM (present in a `.dex` file —
+  BuildConfig — checked by byte search, value never printed).
 - Install: uninstall v1.0.4 first (fresh debug key again), then
   install with Universal Installer first.
