@@ -262,10 +262,16 @@ the app UI.
 
 ### APK — v1.0.8 (debug)
 
-- File: `~/workspace/your_files/Ghost-1.0.8.apk` — see the release for
-  size and SHA-256. Verified: `apksigner verify` v1+v2+v3 true
-  (min-sdk 21 check), zipaligned; aapt: package `app.mrai.ghost`,
-  versionCode `9`, versionName `1.0.8`, minSdk 24 / targetSdk 35.
+- File: `~/workspace/your_files/Ghost-1.0.8.apk` — 5,736,564 bytes
+  (5.5 MB), SHA-256
+  `bd5f6626b234bb88332d73cce6f332c38aac9a44d8abe68c3718844b8ccfc8aa`.
+  Verified: `apksigner verify` v1+v2+v3 true (min-sdk 21 check),
+  zipaligned; aapt: package `app.mrai.ghost`, versionCode `9`,
+  versionName `1.0.8`, minSdk 24 / targetSdk 35. The APK's bundled
+  `index.html` was checked: it contains the v1.0.8 code
+  (`checkSeq`/`checkAlive`, onboarding, red-dot paste,
+  `news_latest_tag`, `finish(r, seq)`; zero `screen-confirm` refs).
+  Release: https://github.com/mrai-tech/proj-ghost/releases/tag/v1.0.8
 - Debug-signed on a fresh runner key — it will NOT install over
   v1.0.7. Uninstall v1.0.7 first, then install with Universal
   Installer first (the stock Package Installer is flaky on Mrai's A06).
