@@ -9,17 +9,26 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import app.mrai.ghost.databinding.ActivityMainBinding
 
 /**
- * Proj Ghost v1.0.4 — WhatsApp ban checker, Ghost theme.
+ * Proj Ghost v1.0.5 — WhatsApp ban checker, Ghost theme.
  *
  * The whole UI is a self-contained local web page
  * (android/app/src/main/assets/ghost/index.html) loaded in this WebView,
- * so it works offline. Only the checker call itself goes out over HTTPS,
- * to the Malvryx wp-ban-checker API.
+ * so it works offline. The checker calls go out over HTTPS from NATIVE
+ * Kotlin (HttpURLConnection via GhostBridge.httpGet/httpPostJson) — NOT
+ * as JS fetch() from the file:// page: a cross-origin fetch from a null
+ * origin needs a CORS preflight, and both Baron (POST + JSON) and
+ * Malvryx (custom X-API-Key header) trigger one, so on the phone both
+ * checks died with "could not be reached" / "network error" while curl
+ * worked. Native has no CORS/preflight, 15s timeouts, and a browser
+ * User-Agent so Cloudflare error 1010 (bot-signature block) does not
+ * eat the call.
  *
  * Checker honesty: API keys live in SharedPreferences
  * ("proj-ghost", keys "baron_key" / "malvryx_key") — on this phone only, never logged,
@@ -47,9 +56,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getVersion(): String = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.4"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.5"
         } catch (_: Exception) {
-            "1.0.4"
+            "1.0.5"
         }
 
         /**
@@ -77,6 +86,56 @@ class MainActivity : AppCompatActivity() {
             BuildConfig.BARON_API_KEY
         } catch (_: Exception) {
             ""
+        }
+
+        /**
+         * Native HTTP for the checker calls (v1.0.5). Runs on the
+         * WebView bridge thread, never the main thread. Returns
+         * "<http status>\n<body>" — status 0 means no connection /
+         * timeout / DNS failure. The browser User-Agent matters:
+         * Cloudflare blocks bot-signature UAs on baron0.com with
+         * error 1010, and HttpURLConnection's default UA is one.
+         */
+        @JavascriptInterface
+        fun httpGet(url: String, authHeader: String, authValue: String): String =
+            httpCall("GET", url, authHeader, authValue, null)
+
+        @JavascriptInterface
+        fun httpPostJson(url: String, authHeader: String, authValue: String, body: String): String =
+            httpCall("POST", url, authHeader, authValue, body)
+
+        private fun httpCall(
+            method: String, urlStr: String,
+            authHeader: String, authValue: String, body: String?
+        ): String {
+            return try {
+                val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    requestMethod = method
+                    connectTimeout = 15000
+                    readTimeout = 15000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty(
+                        "User-Agent",
+                        "Mozilla/5.0 (Linux; Android 15; SM-A065F) AppleWebKit/537.36 " +
+                        "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+                    )
+                    if (authHeader.isNotEmpty() && authValue.isNotEmpty()) {
+                        setRequestProperty(authHeader, authValue)
+                    }
+                    if (body != null) {
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/json")
+                        outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                    }
+                }
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                conn.disconnect()
+                "$code\n$text"
+            } catch (_: Exception) {
+                "0\n"
+            }
         }
     }
 

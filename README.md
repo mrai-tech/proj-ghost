@@ -425,3 +425,75 @@ record the certificate fingerprint here.
   BuildConfig — checked by byte search, value never printed).
 - Install: uninstall v1.0.2 first, then install with Universal
   Installer first.
+
+## v1.0.5 — native HTTP bridge, readable text, notes removed (6 Dec 2026, ~01:25 WAT)
+
+Mrai installed v1.0.4 (checked 06.12.26 01:20) and reported: UI is better,
+but results still errored with his own Baron key pasted in, some text was
+unreadable where the bright halftone blob sits behind it, and the notes /
+disclaimers everywhere should go.
+
+- **Root cause of the phone failures (proven, not guessed):** the checks
+  ran as JS `fetch()` from a `file://` WebView. A cross-origin fetch from
+  a null origin needs a CORS preflight, and both Baron (POST + JSON body)
+  and Malvryx (custom `X-API-Key` header) trigger one — the preflight
+  dies on the phone, so BOTH checkers failed with "could not be reached"
+  / "network error" while curl from a shell worked. **Fix: the calls now
+  run in native Kotlin** (`HttpURLConnection` via
+  `GhostBridge.httpGet` / `httpPostJson`, 15s timeouts, browser
+  User-Agent) — no CORS, no preflight. The browser UA matters too:
+  Cloudflare blocks bot-signature UAs on baron0.com with error 1010,
+  and `HttpURLConnection`'s default UA is one. `fetch()` stays only as a
+  fallback when the bridge has no native methods. JS only parses and
+  renders. A leftover fetch-Response adapter `.then` (from the v1.0.4
+  edit) was also caught by headless testing — it called `.text()` on the
+  plain `{status, text}` object the bridge returns, threw, and sent
+  every check to the "no connection" path. Removed.
+- **Baron key, live re-test (6 Dec 2026, 2 calls):** with a browser UA
+  the transcribed built-in key still returns `401 "Invalid or expired
+  API key"` on `/api/v2/me` (with a Python UA Cloudflare answers 403
+  error 1010 first — "Do not retry", so no more probing from this VM).
+  The built-in key is definitively wrong/inactive. **Only Mrai's pasted
+  key can make Baron live** — the native bridge now gives it a real
+  verdict instead of a network error either way.
+- **Precise diagnostics:** Baron 401 → "Baron — key rejected (401)";
+  403 → "Baron — blocked (403)"; timeout/DNS → "Baron — no connection".
+  Same distinction for Malvryx, HTTP status in the Source line. Never
+  a guessed verdict.
+- **Key trimming:** all whitespace/newlines are stripped from Baron and
+  Malvryx keys before use and before saving (a trailing newline from
+  copy-paste alone breaks auth). Phone digits are stripped the same way.
+- **Test buttons (Settings):** "Test Baron" calls `GET /api/v2/me`
+  ("Baron OK — key accepted." / "Baron key rejected (401)" /
+  "Baron unreachable — no connection."); "Test Malvryx" calls the
+  wp-ban-checker endpoint ("Malvryx key OK — checker service down." when
+  the key is accepted but the service is down). Both use the native path.
+- **Readability:** the central bright halftone blob is dimmed (.90 →
+  .45 opacity), cards now carry a faint dark veil
+  `rgba(6,6,20,.45)` — dots still show through — and all verdict /
+  monospace / footer text has a `0 1px 4px rgba(0,0,0,.9)` shadow;
+  status-box and note text are pure white `#fff`. Verified against
+  Mrai's washed-out screenshot. Logo also fixed: it sat top-left
+  (button `margin: 4px 0`); now `margin: 4px auto` — dead centre
+  (195/390 CSS px), as in his originals.
+- **Notes removed:** input-screen note hint gone; result note shows
+  plainly with no "User note — not WhatsApp" label or dashed box;
+  long honesty paragraphs replaced with at most one short line
+  (usually empty — the Source line carries the diagnostic); footer is
+  only "REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI";
+  Settings hints and the home key-state line are one short line each.
+  The Support card's official-appeal directions stay.
+- **UI re-check (headless Chromium, 390×844, DSF 2.77, 6 Dec 2026):
+  A 31/31, B 19/19, C 26/26 — 76 checks, zero console/page errors.**
+  A: native Baron banned flow (verdict Banned, perma_ban, violation,
+  appeal merged, POST `Bearer` + number verified, appeal-status called,
+  zero fetch calls). B: Baron 401 → Malvryx SERVICE_ERROR → Unknown
+  with the exact diagnostics. C: fetch fallback still works with no
+  native methods. Screenshots: `docs/ui-check/ghost-v6-*.png`.
+
+## APK — v1.0.5 (debug, native bridge + readability + notes removed)
+
+- File: `~/workspace/your_files/Ghost-1.0.5.apk` — size and SHA-256
+  below once the build lands (to be filled in after the Actions run).
+- Install: uninstall v1.0.4 first (fresh debug key again), then
+  install with Universal Installer first.

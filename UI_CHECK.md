@@ -144,3 +144,49 @@ Side-by-side comparisons: `docs/ui-check/ghost-v5-compare-input.png`,
 `ghost-v5-compare-confirm.png`, `ghost-v5-compare-result.png`.
 Single-screen renders: `docs/ui-check/ghost-v5-1-home.png` …
 `ghost-v5-9-result-1080.png` (1080 files are 1080×2338 at DSF 2.77).
+
+## Re-check v1.0.5 — native bridge, readability, notes removed (6 Dec 2026 ~00:35 WAT)
+
+Headless Chromium (`/opt/meta-chromium/chrome`, Hatch WebGL
+domain-policy flags `--hatch-webgl-allowed-domains-file` +
+`--hatch-webgl-allowed-domains-sha256`), 390×844, DSF 2.77,
+GhostBridge mocked (getDefaultKey → TESTMALVRYXKEY,
+getDefaultBaronKey → TESTBARONKEY, getVersion → 1.0.5),
+httpGet/httpPostJson mocked per scenario, fetch stubbed.
+**A 31/31, B 19/19, C 26/26 — 76 checks, zero console/page errors.**
+
+- A (native Baron success): Test Baron → "Baron OK — key accepted.";
+  Test Malvryx → "Malvryx key OK — checker service down."; saving a
+  Baron key with leading/trailing whitespace + newline stores it
+  trimmed; full flow `+234 811 194 8764` (note "Hi") → confirm →
+  Yes → verdict Banned, source "Baron BanCheck Panel", ban type
+  perma_ban, violation shown, appeal "Rejected — Permanent Ban" merged,
+  note shown plain ("Hi", no label), honesty note empty, status-box
+  text pure white, card veil rgba(6,6,20,.45); native POST verified
+  (`POST https://baron0.com/api/v2/check`, `Authorization: Bearer
+  TESTBARON`, `{"number":"+2348111948764"}`), appeal-status native GET
+  called, zero fetch calls.
+- B (Baron 401 → Malvryx SERVICE_ERROR): Unknown, source
+  "Malvryx — checker service unavailable", note starts
+  "Baron — key rejected (401)."
+- C (no native methods): fetch fallback works, same banned result.
+- Readability (vs Mrai's washed-out v1.0.4 screenshot): dots2 blob
+  dimmed to .45, card veil added, text-shadow on verdict/mono/footer,
+  status-box pure white — result screenshot
+  `ghost-v6-1-result.png` is readable everywhere, dots still visible.
+- Logo: was top-left (margin `4px 0`); now `margin: 4px auto`,
+  centre x = 195/390 CSS px — matches his originals.
+- Bug found by this run (would have shipped broken): the v1.0.4
+  fetch-Response adapter `.then(r => r.text()...)` was left in
+  runBaron/runMalvryx after the doRequest swap — it called `.text()`
+  on the plain `{status, text}` object, threw, and sent every check
+  to the "no connection" catch. Removed in both functions; the
+  adapter stays only inside doRequest's own fetch fallback, where
+  `r` really is a Response.
+- Notes removed, verified: no "User note" / "never a WhatsApp
+  verdict" / "a checker, not a ban tool" in visible text; footer is
+  the revenge line only; key-state line is one short line.
+
+Screenshots: `docs/ui-check/ghost-v6-1-result.png`,
+`ghost-v6-2-home.png`, `ghost-v6-3-confirm.png`,
+`ghost-v6-4-result-1080.png`.
