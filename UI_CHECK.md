@@ -326,3 +326,120 @@ Screenshots: `docs/ui-check/ghost-v8-1-input.png`,
 `ghost-v8-6-news.png`, `ghost-v8-7-transition-100ms.png`,
 `ghost-v8-8-transition-300ms.png`, `ghost-v8-9-updater.png`
 ("Update available: v1.0.8 — tap Download.").
+
+## Re-check v1.0.8 — context-aware UI, red-dot paste, back guard, confirm pop-up, custom verdict texts, minimal Active, async bridge, cleaned News, universal onboarding, RETRY fix (6 Dec 2026 ~03:40–04:10 WAT)
+
+Headless Chromium (`/opt/meta-chromium/chrome`, Hatch WebGL
+domain-policy flags), 390×844, DSF 2.77, GhostBridge mocked
+(getDefaultKey → bk-test main key, getDefaultBaronKey → bk-test,
+getVersion → 1.0.8, getClipboardText configurable, downloadUpdate
+recorded, async http routes with configurable delay/status),
+fetch stubbed to fail loudly. **99/99, zero console/page errors.**
+
+- **Onboarding (universal splash, same gene):** the old native splash
+  was the odd one out — background `#060113` (not `#060614`),
+  bold system-sans "PROJ GHOST", a grey sans tagline and a spinner.
+  Fixed both layers: the native layout now uses `#060614`, the
+  diamond-spiral asset (redrawn from the round spiral), serif
+  "BAN BY MRAI" + the custom footer line read from prefs, no
+  spinner; and the WebView shows a web onboarding overlay with the
+  same CSS gene (halftone blobs + scanlines show through it, same
+  spiral SVG, same Georgia serif stack as the home header —
+  computed font-family verified identical), ~1.2s then a 300ms
+  fade/slide into home, tap anywhere skips instantly. Verified:
+  visible at open, font == home header font, body `#060614`,
+  fade observed (`.closing` → `.hidden`), tap-skip works, shows
+  again on reload.
+- **Home clean, no loads:** no "Loading" text, no spinner, no
+  network call and no fetch on home load; clipboard read runs after
+  first paint.
+- **NEXT dead until real:** empty/short number → NEXT dimmed +
+  disabled + one inline hint ("Number looks too short."); valid
+  length → live. Typing `+2348111948764` auto-detects CC 234.
+- **Red dot paste:** grey/dead with an empty or number-less
+  clipboard (dead tap changes nothing); red + glowing when the
+  clipboard holds a number; tap smart-fills CC + number. Verified:
+  `+234 811 194 8764`, `wa.me/628570471234` → CC 62, `08111948764`
+  → CC 234.
+- **Confirm pop-up:** NEXT opens the sheet over home (home still
+  visible behind it, big number shown); backdrop tap and EDIT close
+  it; YES closes it then opens checking. No `screen-confirm` page
+  remains.
+- **Checking stages:** real stage text ("Asking the checker…"),
+  spinning ring, CANCEL aborts; 20s watchdog (500ms test override)
+  → Unknown + RETRY.
+- **Banned result (Mrai's correction):** FULL details table exactly
+  as v1.0.7 — Phone, Ban type, Violation, Category, Appeal, EU,
+  Banned at, Appeal filed, Checked at — including the "—" rows.
+  "Banned by Mrai" only on banned. Appeal status merged from the
+  appeal-status call ("Rejected — Permanent Ban"). Checked at shows
+  the timestamp + relative time ("06.12.26 · 03:04 · just now").
+  Buttons: Appeal + Exit, no Retry.
+- **Active result minimal:** number + active text + "Checked just
+  now · 06.12.26 · 03:04" only. No details table, no status box,
+  no notes. Just Exit. Custom banned/active texts from Settings are
+  used verbatim on the result (verified with "is toast.").
+- **Settings:** SAVE ALL dimmed until something changes, RESET
+  dimmed at defaults and live after a change (restores defaults,
+  never touches keys); TEST CHECKER / TEST BACKUP dead when their
+  key is empty, live with built-ins; key fields show masked dots
+  whenever a key is effectively available (fixed: they used to look
+  empty when only the built-in key was in use); TEST CHECKER →
+  "Checker OK — key accepted." / "Checker key rejected (401) —
+  re-copy the key." with the tested state remembered in prefs;
+  emptying a key field opts OUT of the built-in by design (next
+  check skips the main checker entirely, backup only).
+- **Updater freeze (root cause, proven):** v1.0.7's CHECK FOR
+  UPDATES froze because the native bridge calls were SYNCHRONOUS
+  on the JS thread — the tap blocked the whole app for up to 15s
+  and "Checking for updates…" could not even paint. v1.0.8 runs
+  ALL bridge network calls on a background thread and returns
+  asynchronously via `window.__ghostHttpDone`. Verified with a
+  3s-delayed releases response: the UI stays responsive (evaluate
+  round-trip fast, "Checking for updates…" paints at once), then
+  "Update available: v1.0.9 — tap Download." + Download calls the
+  native downloader with the APK URL; same version → "You're on
+  the latest version (v1.0.8).", no Download.
+- **News cleaned:** raw release notes with a SHA, a URL, a markdown
+  header and a `- feat:` line render as version + date + "Real human
+  note here. More words." only; a release with no notes shows
+  "Update available." The news dot actually works now: CHECK FOR
+  UPDATES finding v1.0.9 lights it, opening News clears it.
+  Offline + empty cache → "No news yet — check your connection."
+- **Back guard:** `__ghostHandleBack()` returns false only on the
+  home input screen; true from settings, pop-up, checking (cancels
+  the check — and the cancelled check lands no result later),
+  result, menu and news.
+- **RETRY bug (Mrai, 6 Dec ~03:46 WAT):** tapping RETRY dropped
+  onto a half-rendered home (logo + quote only). Root cause: `show()`
+  hid the leaving section with a 230ms setTimeout, but a second
+  `show()` inside those 230ms (RETRY → checking → fast check
+  resolves → result) let the stale timeout fire after the section
+  had become the visible screen again and hide it — ending with NO
+  section visible. Fix: a generation token (`showSeq`) — a
+  hide-timeout only fires when its token is still current and its
+  element is not the visible screen; the incoming screen cancels
+  any pending hide; a 450ms repair check forces the current screen
+  visible. Verified: RETRY with a 0ms check lands on a fresh result
+  (no stale hide), RETRY with an 800ms check shows the checking
+  screen (never home) then a fresh result, and home after Exit
+  renders whole (card + CLOSE/NEXT + title, non-empty boxes,
+  opacity 1).
+- **Stale-check generation (found by this run):** cancelling a slow
+  check and starting a new one let the cancelled check's late
+  response hijack the screen — `checkCancelled` is one shared flag
+  and `goCheck` resets it, so the stale `.then` passed the guard.
+  Fix: a check generation token (`checkSeq` / `checkAlive(seq)`) —
+  every continuation and `finish()` drops a stale generation.
+  Verified: cancel a 3s check, run a fast Active check, wait past
+  the slow check's resolution — the Active result stays, no hijack.
+- **Brand-free UI:** no Baron / Malvryx in any visible text
+  (home, result, Settings, About, news, updater all checked);
+  zero fetch() calls in the whole run.
+
+Screenshots: `docs/ui-check/ghost-v9-1-onboarding.png`,
+`ghost-v9-2-onboarding-fade.png`, `ghost-v9-3-home.png`,
+`ghost-v9-4-popup-mid.png`, `ghost-v9-5-checking.png`,
+`ghost-v9-6-result-banned.png`, `ghost-v9-7-home-after-exit.png`,
+`ghost-v9-8-result-active.png`, `ghost-v9-9-settings.png`,
+`ghost-v9-10-updater.png`, `ghost-v9-11-news.png`.

@@ -11,8 +11,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.net.HttpURLConnection
 import java.net.URL
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import app.mrai.ghost.databinding.ActivityMainBinding
+import org.json.JSONObject
 
 /**
  * Proj Ghost v1.0.7 — WhatsApp ban checker, Ghost theme.
@@ -55,9 +57,9 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getVersion(): String = try {
             @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.7"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.8"
         } catch (_: Exception) {
-            "1.0.7"
+            "1.0.8"
         }
 
         /**
@@ -124,6 +126,17 @@ class MainActivity : AppCompatActivity() {
          * timeout / DNS failure. The browser User-Agent matters:
          * Cloudflare blocks bot-signature UAs on baron0.com with
          * error 1010, and HttpURLConnection's default UA is one.
+         *
+         * v1.0.8 — ASYNC variants (the ones JS actually uses now).
+         * The sync methods above block the JS thread for the whole
+         * call (up to 15s): that froze the checking screen in v1.0.6
+         * and froze Settings when Mrai tapped CHECK FOR UPDATES in
+         * v1.0.7 — the "Checking…" text could not even paint. The
+         * async methods run the call on a background thread and call
+         * back into JS (window.__ghostHttpDone) on the UI thread, so
+         * the JS thread is never blocked and the UI stays alive.
+         * The sync methods stay only as a fallback for a bridge
+         * without the async ones.
          */
         @JavascriptInterface
         fun httpGet(url: String, authHeader: String, authValue: String): String =
@@ -132,6 +145,35 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun httpPostJson(url: String, authHeader: String, authValue: String, body: String): String =
             httpCall("POST", url, authHeader, authValue, body)
+
+        @JavascriptInterface
+        fun httpGetAsync(url: String, authHeader: String, authValue: String, callbackId: Int) {
+            Thread {
+                val res = httpCall("GET", url, authHeader, authValue, null)
+                postHttpResult(callbackId, res)
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun httpPostJsonAsync(url: String, authHeader: String, authValue: String, body: String, callbackId: Int) {
+            Thread {
+                val res = httpCall("POST", url, authHeader, authValue, body)
+                postHttpResult(callbackId, res)
+            }.start()
+        }
+
+        private fun postHttpResult(callbackId: Int, result: String) {
+            val nl = result.indexOf('\n')
+            val code = if (nl < 0) result else result.substring(0, nl)
+            val body = if (nl < 0) "" else result.substring(nl + 1)
+            val escaped = JSONObject.quote(body)
+            runOnUiThread {
+                binding.webView.evaluateJavascript(
+                    "window.__ghostHttpDone && window.__ghostHttpDone($callbackId, $code, $escaped)",
+                    null
+                )
+            }
+        }
 
         private fun httpCall(
             method: String, urlStr: String,
@@ -174,6 +216,18 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // v1.0.8: the native splash wears the same gene as the web UI —
+        // same background, same serif, same texts. The texts are the
+        // user's own custom header/footer when set in Settings (stored
+        // in SharedPreferences by the web UI), otherwise the defaults.
+        // It is only a curtain until the WebView paints; the web
+        // onboarding overlay takes over from there with no visual jump.
+        binding.splashTitle.text =
+            prefs.getString("custom_header", "")?.takeIf { it.isNotBlank() } ?: "BAN BY MRAI"
+        binding.splashSub.text =
+            prefs.getString("custom_footer", "")?.takeIf { it.isNotBlank() }
+                ?: "REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI"
+
         binding.webView.apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -201,10 +255,24 @@ class MainActivity : AppCompatActivity() {
         // v1.0.7: NO automatic update check. Updates are Settings-only —
         // the user taps CHECK FOR UPDATES; nothing phones home on launch.
         // UpdateChecker is still used for the manual download (bridge).
-    }
 
-    override fun onBackPressed() {
-        if (binding.webView.canGoBack()) binding.webView.goBack()
-        else super.onBackPressed()
+        // v1.0.8 — device back guard: Android back must NEVER close the
+        // whole app from an inner page. The web UI owns the back stack
+        // (window.__ghostHandleBack): it returns true when it navigated
+        // somewhere (settings → input, result → input, checking →
+        // cancel, pop-up/menu closed) and false ONLY on the home input
+        // screen — that is the one place back exits the app.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                binding.webView.evaluateJavascript(
+                    "(function(){ try { return window.__ghostHandleBack ? window.__ghostHandleBack() : false; } catch(e){ return false; } })()"
+                ) { result ->
+                    if (result != "true") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
     }
 }

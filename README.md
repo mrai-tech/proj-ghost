@@ -1,4 +1,4 @@
-# Proj Ghost v1.0.7
+# Proj Ghost v1.0.8
 
 WhatsApp ban checker for Android, in the Ghost theme from Mrai's screenshots.
 A checker, not a ban tool — it only reports what the checker returns.
@@ -112,7 +112,7 @@ result — the Settings test buttons are the place to check a key.
   (`android/app/src/main/assets/ghost/index.html`, inline CSS/JS), loaded
   from `file:///android_asset/ghost/index.html` — it works offline.
   Only the checker call goes out, over HTTPS. No cleartext traffic.
-- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.7`,
+- Package `app.mrai.ghost`, app name "Proj Ghost", versionName `1.0.8`,
   versionCode `8`, minSdk 24, targetSdk 35.
 - Checker calls run in native Kotlin (`HttpURLConnection` via the
   `GhostBridge`, 15s timeouts, browser User-Agent) — not as JS fetch()
@@ -131,13 +131,13 @@ result — the Settings test buttons are the place to check a key.
 1. Repo: `mrai-tech/proj-ghost` (public, created 5 Dec 2026),
    branch `main`. Push this project to it.
 2. Go to **Actions → Build APK → Run workflow** (or just push — it runs on push).
-3. Download the `proj-ghost-debug-apk` artifact, or the `v1.0.7` release
+3. Download the `proj-ghost-debug-apk` artifact, or the `v1.0.8` release
    asset. Install it on Android. Debug APK is installable as-is.
 
 ## Signing — OPEN, Mrai's call
 
 Mrai's standing rule (1 Dec 2026): **one signing key for all his apps** so
-every update installs over the last. This v1.0.7 is a **debug** build —
+every update installs over the last. This v1.0.8 is a **debug** build —
 the GitHub runner signs it with a throwaway debug key, so a later release
 build will NOT install over it (uninstall first, as with God's Eye
 v1.1.0 → v1.1.1). **Do not treat the debug certificate as the final key.**
@@ -227,22 +227,45 @@ the app UI.
   before building); parser maps the real main-checker fields;
   Settings cut to five buttons (SAVE ALL / TEST / TEST / BACK /
   RESET); 67/67 checks.
-- **v1.0.7** — this release: Source row removed; note moved from the
-  home screen to Settings; smart PASTE (native clipboard); default
-  country code `234` (was `62`, with one-time migration); all checker
-  brand names removed from the UI (internals only); checking screen
-  fixed (was frozen — the synchronous native call blocked the paint;
-  now paints first + 20s watchdog + RETRY); Settings CHECK FOR
-  UPDATES; NEWS screen (latest releases, cached offline); iOS-style
-  motion throughout (screen fade/slide, card pop, button spring,
-  animated checking ring).
+- **v1.0.7** — Source row removed; note moved from the home screen
+  to Settings; smart PASTE (native clipboard); default country code
+  `234` (was `62`, with one-time migration); all checker brand names
+  removed from the UI (internals only); checking screen fixed (was
+  frozen — the synchronous native call blocked the paint; now paints
+  first + 20s watchdog + RETRY); Settings CHECK FOR UPDATES; NEWS
+  screen (latest releases, cached offline); iOS-style motion
+  throughout (screen fade/slide, card pop, button spring, animated
+  checking ring).
+- **v1.0.8** — this release: context-aware UI throughout (dead
+  buttons look dead, real key states, live validation, CC
+  auto-detect); PASTE is one small red dot (Mrai Red) next to the
+  number input, red/live only when the clipboard holds a number;
+  Android back never closes the app from an inner page; confirm is
+  an iOS-style pop-up over home, not a page; BANNED and ACTIVE texts
+  are customisable in Settings; Active results are minimal (number +
+  text + checked time only); banned results keep the FULL details
+  table including "—" rows (Mrai's call); updater freeze fixed — ALL
+  bridge network calls are now async (background thread + callback),
+  never blocking the JS thread; News is cleaned (no SHAs, markdown,
+  links or URLs — version + date + human lines only, "Update
+  available." when there are no notes); the news dot actually works
+  now (an update found by CHECK FOR UPDATES lights it until News is
+  opened); one universal onboarding splash in the same gene as the
+  app (same `#060614`, same halftone/scanlines, same diamond spiral,
+  same serif — native splash restyled to match, no spinner, no sans);
+  RETRY re-runs the check for the same number (never drops to a
+  half-rendered home — the stale-hide bug is fixed with a generation
+  token); plus a check-generation guard found by the headless run —
+  a cancelled slow check's late response can no longer hijack a
+  newer check's result. 99/99 headless checks, zero console/page
+  errors.
 
-### APK — v1.0.7 (debug)
+### APK — v1.0.8 (debug)
 
-- File: `~/workspace/your_files/Ghost-1.0.7.apk` — see the release for
+- File: `~/workspace/your_files/Ghost-1.0.8.apk` — see the release for
   size and SHA-256. Verified: `apksigner verify` v1+v2+v3 true
   (min-sdk 21 check), zipaligned; aapt: package `app.mrai.ghost`,
-  versionCode `8`, versionName `1.0.7`, minSdk 24 / targetSdk 35.
+  versionCode `9`, versionName `1.0.8`, minSdk 24 / targetSdk 35.
 - Debug-signed on a fresh runner key — it will NOT install over
-  v1.0.6. Uninstall v1.0.6 first, then install with Universal
+  v1.0.7. Uninstall v1.0.7 first, then install with Universal
   Installer first (the stock Package Installer is flaky on Mrai's A06).

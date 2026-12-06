@@ -6,19 +6,21 @@
 <title>Proj Ghost</title>
 <style>
   /* ============================================================
-     PROJ GHOST — exact theme from Mrai's screenshots (v1.0.5)
-     Background: near-black blue-purple #060614 flat, only a very
-     subtle deep-purple glow. Bright white halftone dots in two big
-     soft cloud blobs (top band + lower-middle), thin scanlines
-     across the whole screen. Cards fully TRANSPARENT — dots and
-     scanlines continue straight through them. Diamond spiral logo.
-     Serif caps buttons, monospace body for numbers / results.
+     PROJ GHOST — exact theme from Mrai's screenshots
+     Background: near-black blue-purple #060614 flat, bright white
+     halftone dots in two big soft cloud blobs (top band +
+     lower-middle), thin scanlines. Cards fully TRANSPARENT — dots
+     and scanlines continue straight through them, with only a faint
+     dark veil inside cards so text stays readable. Diamond spiral
+     logo. Serif caps buttons, monospace body for numbers / results.
+     v1.0.8: context-aware UI — dead buttons look dead, the confirm
+     step is a pop-up, the paste control is one small red dot.
      ============================================================ */
   :root{
     --bg0:#060614; --bg1:#0a0616; --bg2:#14081f;
     --ink:#f4f1fa; --ink-dim:#cfc8de; --line:rgba(255,255,255,.92);
     --line-soft:rgba(255,255,255,.45);
-    --card:rgba(8,1,22,.58);
+    --red:#C62828;
     --serif:Georgia,'Times New Roman',serif;
     --mono:'Courier New',ui-monospace,Menlo,monospace;
   }
@@ -36,10 +38,7 @@
     min-height:100vh;
     overflow-x:hidden;
   }
-  /* Halftone dots — bright white, dense, in big soft cloud-like blobs:
-     a top band (y ~0-26% of the screen) and a large lower-middle blob
-     (y ~65-86%). Dots fade smoothly to nothing at the blob edges.
-     Spacing ~5px, dot ~2px at 390 CSS px (= ~13px / ~5px at 1080w). */
+  /* Halftone dots — bright white, dense, in big soft cloud-like blobs. */
   body::before{
     content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
     background-image:
@@ -50,7 +49,6 @@
     -webkit-mask-image:radial-gradient(ellipse 98% 34% at 50% 2%, #000 18%, transparent 68%);
             mask-image:radial-gradient(ellipse 98% 34% at 50% 2%, #000 18%, transparent 68%);
   }
-  /* Second halftone blob, lower-middle of the screen. */
   .dots2{
     position:fixed; inset:0; z-index:0; pointer-events:none;
     background-image:
@@ -75,19 +73,18 @@
   .menuitem{display:block; width:100%; background:transparent; border:0; border-bottom:1px solid rgba(255,255,255,.18); color:var(--ink); font-family:var(--serif); font-size:15px; letter-spacing:.18em; text-transform:uppercase; text-align:center; padding:11px 8px; cursor:pointer;}
   .menuitem:last-child{border-bottom:0;}
   .menuitem:active{background:rgba(255,255,255,.10);}
+  .menuitem.disabled{opacity:.32; cursor:default;}
+  .news-dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--red); vertical-align:middle; margin-left:6px; box-shadow:0 0 6px rgba(198,40,40,.9);}
 
   /* ---- cards ---- */
   .card{
     border:2px solid var(--line); border-radius:18px;
-    background:rgba(6,6,20,.45); /* v1.0.5: faint dark veil INSIDE cards only — dots still show through, text stays readable */
+    background:rgba(6,6,20,.45);
     overflow:hidden; margin:0 auto 16px;
   }
   .card.narrow{max-width:420px;}
-  /* Top card (CLOSE/NEXT + title): ~86% of viewport in the screenshots. */
   .card.topcard{max-width:335px;}
-  /* Confirm / result card: larger radius, ~25px at 390 CSS px. */
-  #screen-confirm .card, #screen-result .card{border-radius:25px;}
-  /* Input card: narrow (~60% width), small top radius, big bottom radius. */
+  #screen-result .card{border-radius:25px;}
   .card.inputcard{max-width:250px; margin-top:6px; border-radius:8px 8px 20px 20px;}
   .split{display:flex; border-bottom:2px solid var(--line);}
   .split button{
@@ -103,7 +100,7 @@
     padding:13px 10px 12px; color:var(--ink);
   }
   .cardbody{padding:14px 16px 16px;}
-  #screen-confirm .cardbody, #screen-result .cardbody{padding:16px 18px 18px;}
+  #screen-result .cardbody{padding:16px 18px 18px;}
   .mono{font-family:var(--mono);}
   .big-number{
     font-family:var(--serif); font-weight:700; font-size:18px;
@@ -120,7 +117,7 @@
     border:1px dashed var(--line-soft); border-radius:12px; padding:10px 12px;}
 
   /* ---- inputs ---- */
-  .inputs{display:flex; gap:12px; justify-content:center; padding:13px 16px 14px; align-items:flex-end;}
+  .inputs{display:flex; gap:10px; justify-content:center; padding:13px 16px 14px; align-items:flex-end;}
   .inputs label{display:block; font-size:11px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:5px; text-align:center;}
   .inputs input{
     background:transparent; border:0; border-bottom:2px solid var(--line);
@@ -129,6 +126,17 @@
   }
   .inputs input::placeholder{color:rgba(244,241,250,.35);}
   .cc{flex:0 0 64px;} .num{flex:1;}
+  /* v1.0.8: the paste control is one small red dot, not a button.
+     Red + glowing = a number is on the clipboard, tap to fill.
+     Grey + dim = clipboard empty / no number, dead. */
+  .paste-dot{
+    flex:0 0 auto; align-self:center; width:10px; height:10px; margin-bottom:4px;
+    border-radius:50%; border:0; padding:0; cursor:default;
+    background:#3a3a44; opacity:.45;
+    transition:background-color .25s ease, opacity .25s ease, transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease;
+  }
+  .paste-dot.live{background:var(--red); opacity:1; cursor:pointer; box-shadow:0 0 8px rgba(198,40,40,.85);}
+  .paste-dot.live:active{transform:scale(.65);}
   .field{margin:0 0 16px;}
   .field label{display:block; font-size:12px; letter-spacing:.25em; color:var(--ink-dim); margin-bottom:6px;}
   .field input{
@@ -145,7 +153,11 @@
   .ghostbtn:active{background:rgba(255,255,255,.10);}
   .ghostbtn.small{font-size:13px; padding:9px 8px; flex:0 0 auto;}
 
-  /* ---- result details (Banchecker fields, Ghost theme) ---- */
+  /* ---- context-aware (v1.0.8): a dead button looks dead ---- */
+  button:disabled{opacity:.32; cursor:default;}
+  button:disabled:active{transform:none; background:transparent;}
+
+  /* ---- result details ---- */
   .details{margin-top:14px; border-top:1px solid var(--line-soft); padding-top:6px;}
   .details h3{
     font-family:var(--serif); font-size:13px; letter-spacing:.3em; color:var(--ink-dim);
@@ -168,10 +180,35 @@
   .topbar button{background:transparent; border:0; color:var(--ink-dim); font-family:var(--serif);
     font-size:13px; letter-spacing:.22em; cursor:pointer; padding:6px 2px;}
   .topbar button:active{color:var(--ink);}
-  /* v1.0.5 readability: text sits on bright halftone dots — shadow it. */
   .verdict,.question,.big-number,.drow,.hint,.footer,.statusbox,.cardtitle,.split button{ text-shadow:0 1px 4px rgba(0,0,0,.9); }
   .statusbox,.statusbox b,#honestyNote{color:#fff;}
   .plainnote{font-family:var(--mono); font-size:13px; line-height:1.5; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.9); margin-top:10px;}
+
+  /* ---- onboarding (v1.0.8): ONE universal splash, same gene as the
+     whole app. Transparent background so the body's halftone dots and
+     scanlines show straight through; same diamond spiral, same serif
+     caps, same texts as the home header/footer. ~1.2s, then fades +
+     slides into home; tap anywhere skips it instantly. It never
+     blocks home paint — home is already painted behind it. */
+  .onboarding{position:fixed; inset:0; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; background:transparent; cursor:pointer; opacity:1; transition:opacity .3s cubic-bezier(.22,1,.36,1), transform .3s cubic-bezier(.22,1,.36,1);}
+  .onboarding svg{width:72px; height:72px; filter:drop-shadow(0 0 6px rgba(255,255,255,.25)); display:block;}
+  .onboarding.closing{opacity:0; transform:translateY(-8px);}
+  #onboardingTitle{font-family:var(--serif); font-size:18px; letter-spacing:.30em; color:var(--ink); text-align:center; text-shadow:0 1px 4px rgba(0,0,0,.9); padding-left:.30em;}
+  #onboardingSub{font-family:var(--serif); font-size:11px; letter-spacing:.18em; color:var(--ink-dim); text-align:center; line-height:1.8; padding:0 32px; text-shadow:0 1px 4px rgba(0,0,0,.9);}
+
+  /* ---- confirm pop-up (v1.0.8): the confirm step is a sheet over
+     home, not a page. Backdrop fades ~200ms, card springs up ~320ms. */
+  .popup-backdrop{
+    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+    padding:20px; background:rgba(0,0,0,.55); opacity:0; transition:opacity .2s ease;
+  }
+  .popup-backdrop.open{opacity:1;}
+  .popup-backdrop.closing{opacity:0;}
+  .popup-card{width:100%; max-width:400px; transform:translateY(14px) scale(.97); opacity:0;
+    transition:transform .32s cubic-bezier(.34,1.56,.64,1), opacity .32s ease;}
+  .popup-backdrop.open .popup-card{transform:translateY(0) scale(1); opacity:1;}
+  .popup-backdrop.closing .popup-card{transform:translateY(10px) scale(.97); opacity:0;}
+
   /* ---- iOS-style motion (v1.0.7) ---- */
   #app section{transition:opacity .32s cubic-bezier(.22,1,.36,1), transform .32s cubic-bezier(.22,1,.36,1);}
   #app section.screen-enter{opacity:0; transform:translateY(10px) scale(.985);}
@@ -218,6 +255,14 @@
 </head>
 <body>
 <div class="dots2" aria-hidden="true"></div>
+<!-- ============ ONBOARDING (v1.0.8) — one universal splash, same gene as the app ============ -->
+<div id="onboarding" class="onboarding" role="dialog" aria-label="Proj Ghost">
+  <svg viewBox="0 0 100 100" fill="none" stroke="#f4f1fa" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M50 6 L94 50 L50 94 L6 50 L50 18 L82 50 L50 82 L18 50 L50 30 L70 50 L50 70 L30 50 L50 42 L58 50 L50 58 L46 50"/>
+  </svg>
+  <div id="onboardingTitle">BAN BY MRAI</div>
+  <div id="onboardingSub">REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI</div>
+</div>
 <div id="app">
 
   <button type="button" class="logo" id="btnLogo" aria-label="Menu — Settings, History, News, About" title="Menu">
@@ -228,11 +273,11 @@
     </svg>
   </button>
 
-  <!-- Logo menu: the spiral IS the button. Settings / History / About live here only. -->
+  <!-- Logo menu: the spiral IS the button. -->
   <div class="card narrow hidden" id="menuCard"><div class="cardbody" style="padding:4px 12px;">
     <button type="button" class="menuitem" id="menuSettings">Settings</button>
     <button type="button" class="menuitem" id="menuHistory">History</button>
-    <button type="button" class="menuitem" id="menuNews">News</button>
+    <button type="button" class="menuitem" id="menuNews">News<span id="newsDot" class="news-dot hidden"></span></button>
     <button type="button" class="menuitem" id="menuAbout">About</button>
   </div></div>
 
@@ -248,7 +293,7 @@
     <div class="card topcard">
       <div class="split">
         <button type="button" id="btnClose">Close</button>
-        <button type="button" id="btnNext">Next</button>
+        <button type="button" id="btnNext" disabled>Next</button>
       </div>
       <div class="cardtitle" id="appTitle">PROJ GHOST BOT</div>
     </div>
@@ -261,23 +306,21 @@
         <div class="num">
           <input id="number" inputmode="numeric" placeholder="857 047 ..." aria-label="Phone number">
         </div>
+        <button type="button" class="paste-dot" id="pasteDot" aria-label="Paste number from clipboard" title="Paste number"></button>
       </div>
     </div>
 
-    <div class="rowbtns" style="max-width:250px; margin:0 auto 16px;">
-      <button class="ghostbtn" type="button" id="btnPaste">Paste</button>
-    </div>
     <p class="warn hidden" id="inputMsg"></p>
     <p class="hint center" id="keyState">Live checks are on.</p>
 
     <div class="card narrow hidden" id="historyCard"><div class="cardbody history" id="historyList"></div></div>
   </section>
 
-  <!-- ============ SCREEN: CONFIRM ============ -->
-  <section id="screen-confirm" class="hidden">
-    <div class="card">
+  <!-- ============ CONFIRM POP-UP (v1.0.8) — a sheet over home, not a page ============ -->
+  <div class="popup-backdrop hidden" id="confirmPopup" role="dialog" aria-modal="true">
+    <div class="card popup-card">
       <div class="cardbody">
-        <div class="big-number" id="confirmNumber">+62 …</div>
+        <div class="big-number" id="confirmNumber">+234 …</div>
         <div class="question">is this the correct number?</div>
       </div>
       <div class="split bottom">
@@ -285,7 +328,7 @@
         <button type="button" id="btnYes">Yes</button>
       </div>
     </div>
-  </section>
+  </div>
 
   <!-- ============ SCREEN: CHECKING ============ -->
   <section id="screen-checking" class="hidden">
@@ -293,6 +336,10 @@
       <div class="ring" aria-hidden="true"></div>
       <div class="big-number center pulse" id="checkingNumber">+234 …</div>
       <div class="spinner dots-anim" id="checkingText">checking<span>.</span><span>.</span><span>.</span></div>
+      <div class="hint center" id="checkingStage">Connecting…</div>
+      <div class="rowbtns" style="max-width:200px; margin:14px auto 0;">
+        <button class="ghostbtn" type="button" id="btnCancelCheck">Cancel</button>
+      </div>
     </div></div>
   </section>
 
@@ -301,25 +348,26 @@
     <div class="card">
       <div class="cardbody">
         <div class="verdict" id="verdictText"></div>
+        <div class="hint center hidden" id="activeChecked"></div>
         <div id="userNoteBox" class="plainnote hidden"></div>
 
-        <div class="details">
+        <div class="details" id="detailsBox">
           <h3>DETAILS</h3>
-          <div class="drow"><span class="k">Phone</span><span class="v" id="dPhone">—</span></div>
-          <div class="drow"><span class="k">Ban type</span><span class="v unknown" id="dBanType">—</span></div>
-          <div class="drow"><span class="k">Violation</span><span class="v unknown" id="dViolation">—</span></div>
-          <div class="drow"><span class="k">Category</span><span class="v unknown" id="dCategory">—</span></div>
-          <div class="drow"><span class="k">Appeal</span><span class="v unknown" id="dAppeal">—</span></div>
-          <div class="drow"><span class="k">EU</span><span class="v unknown" id="dEu">—</span></div>
-          <div class="drow"><span class="k">Banned at</span><span class="v unknown" id="dBannedAt">—</span></div>
-          <div class="drow"><span class="k">Appeal filed</span><span class="v unknown" id="dAppealFiled">—</span></div>
-          <div class="drow"><span class="k">Checked at</span><span class="v" id="dCheckedAt">—</span></div>
-          <div class="drow"><span class="k">Banned by</span><span class="v" id="dBannedBy">—</span></div>
+          <div class="drow" id="rowPhone"><span class="k">Phone</span><span class="v" id="dPhone">—</span></div>
+          <div class="drow" id="rowBanType"><span class="k">Ban type</span><span class="v unknown" id="dBanType">—</span></div>
+          <div class="drow" id="rowViolation"><span class="k">Violation</span><span class="v unknown" id="dViolation">—</span></div>
+          <div class="drow" id="rowCategory"><span class="k">Category</span><span class="v unknown" id="dCategory">—</span></div>
+          <div class="drow" id="rowAppeal"><span class="k">Appeal</span><span class="v unknown" id="dAppeal">—</span></div>
+          <div class="drow" id="rowEu"><span class="k">EU</span><span class="v unknown" id="dEu">—</span></div>
+          <div class="drow" id="rowBannedAt"><span class="k">Banned at</span><span class="v unknown" id="dBannedAt">—</span></div>
+          <div class="drow" id="rowAppealFiled"><span class="k">Appeal filed</span><span class="v unknown" id="dAppealFiled">—</span></div>
+          <div class="drow" id="rowCheckedAt"><span class="k">Checked at</span><span class="v" id="dCheckedAt">—</span></div>
+          <div class="drow" id="rowBannedBy"><span class="k">Banned by</span><span class="v" id="dBannedBy">—</span></div>
         </div>
 
         <div class="statusbox unknown" id="statusBox"><b id="statusTitle">Unknown</b><span id="statusSub"></span></div>
         <p class="hint" id="honestyNote"></p>
-        <div class="rowbtns">
+        <div class="rowbtns hidden" id="retryRow">
           <button class="ghostbtn" type="button" id="btnRetry">Retry</button>
         </div>
       </div>
@@ -343,22 +391,24 @@
   <section id="screen-news" class="hidden">
     <div class="card"><div class="cardbody">
       <div class="cardtitle" style="padding-top:0">NEWS</div>
-      <div id="newsList"><p class="hint">Loading news…</p></div>
+      <div id="newsList"></div>
       <div class="rowbtns"><button class="ghostbtn" type="button" id="btnNewsBack">Back</button></div>
     </div></div>
   </section>
 
-  <!-- ============ SETTINGS (API key) ============ -->
+  <!-- ============ SETTINGS ============ -->
   <section id="screen-settings" class="hidden">
     <div class="card"><div class="cardbody">
       <div class="cardtitle" style="padding-top:0">SETTINGS</div>
       <div class="field">
         <label>MAIN CHECKER KEY</label>
         <input id="baronKey" type="password" placeholder="starts bk_v1_ — leave empty to use the built-in key" autocomplete="off">
+        <p class="hint" id="baronKeyState">Not tested yet.</p>
       </div>
       <div class="field">
         <label>BACKUP CHECKER KEY</label>
         <input id="apiKey" type="password" placeholder="starts mlvx_ — leave empty to use the built-in key" autocomplete="off">
+        <p class="hint" id="apiKeyState">Not tested yet.</p>
       </div>
       <div class="cardtitle" style="padding-top:8px">CUSTOMISE</div>
       <p class="hint">Stored on this phone only.</p>
@@ -366,10 +416,12 @@
       <div class="field"><label>HEADER LINE</label><input id="setHeader" maxlength="60" placeholder="BAN BY MRAI"></div>
       <div class="field"><label>FOOTER LINE</label><input id="setFooter" maxlength="90" placeholder="REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI"></div>
       <div class="field"><label>BANNED BY (NAME ON RESULTS)</label><input id="setBannedBy" maxlength="40" placeholder="Mrai"></div>
+      <div class="field"><label>BANNED TEXT</label><input id="setBannedText" maxlength="120" placeholder="is banned from using whatsapp."></div>
+      <div class="field"><label>ACTIVE TEXT</label><input id="setActiveText" maxlength="120" placeholder="is not banned — it looks active on WhatsApp."></div>
       <div class="field"><label>DEFAULT COUNTRY CODE</label><input id="setCc" inputmode="numeric" maxlength="4" placeholder="234"></div>
       <div class="field"><label>NOTE — SHOWN ON EVERY RESULT</label><input id="setNote" maxlength="120" placeholder="e.g. reported by a clan member…"></div>
       <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnSaveAll">Save all</button>
+        <button class="ghostbtn" type="button" id="btnSaveAll" disabled>Save all</button>
       </div>
       <div class="rowbtns">
         <button class="ghostbtn" type="button" id="btnTestBaron">Test Checker</button>
@@ -386,7 +438,7 @@
         <button class="ghostbtn" type="button" id="btnBackSettings">Back</button>
       </div>
       <div class="rowbtns">
-        <button class="ghostbtn" type="button" id="btnResetCustom">Reset</button>
+        <button class="ghostbtn" type="button" id="btnResetCustom" disabled>Reset</button>
       </div>
       <p class="hint" id="settingsMsg"></p>
     </div></div>
@@ -399,28 +451,50 @@
 (function(){
   "use strict";
   var MALVRYX_URL = "https://apis.malvryx.dev/api/tools/wp-ban-checker";
-  /* Baron BanCheck Panel v2 API (baron0.com) — PRIMARY checker since v1.0.4.
-     POST https://baron0.com/api/v2/check, header Authorization: Bearer <key>,
-     body {"number": "+234..."}; GET /api/v2/appeal-status?phone=+... for
-     appeal fields. Endpoints + auth proven from the panel's own Playground
-     code (baron0.com/panel/assets/Playground-*.js). The response field
-     names are not published, so the parser below is defensive. */
+  /* Primary checker v2 API — POST /api/v2/check, header
+     Authorization: Bearer <key>, body {"number": "+234..."};
+     GET /api/v2/appeal-status?phone=+... for appeal fields.
+     Endpoints + auth proven from the panel's own code. */
   var BARON_URL = "https://baron0.com/api/v2/check";
   var BARON_APPEAL_URL = "https://baron0.com/api/v2/appeal-status";
   var bridge = window.GhostBridge || null;
 
-  /* ---------- native HTTP (v1.0.5) ----------
-     Checks used to run as JS fetch() from a file:// WebView. That fails
-     on the phone: a cross-origin fetch from a null origin needs a CORS
-     preflight, and both Baron (POST + JSON body) and Malvryx (custom
-     X-API-Key header) trigger one — the preflight dies, so the app saw
-     "could not be reached" / "network error" for BOTH checkers while curl
-     from a shell worked fine. The fix: the call now runs in native Kotlin
-     (HttpURLConnection — no CORS, no preflight, 15s timeouts, browser
-     User-Agent so Cloudflare's bot-signature block (error 1010) does not
-     eat it) via GhostBridge.httpGet / httpPostJson, which return
-     "<http status>\n<body>". JS only parses/renders. fetch() stays as a
-     fallback for when the bridge has no native methods (headless test). */
+  /* ---------- native HTTP — ASYNC since v1.0.8 ----------
+     v1.0.5 moved checker calls to native Kotlin (no CORS preflight
+     from a file:// WebView), but the bridge methods were SYNCHRONOUS:
+     JS calls bridge.httpGet() and the JS thread blocks until the
+     native call returns (up to 15s). That froze the checking screen
+     in v1.0.6 and froze Settings when Mrai tapped CHECK FOR UPDATES
+     in v1.0.7 — the "Checking for updates…" text could not even
+     paint. v1.0.8: the bridge runs every network call on a background
+     thread and calls back into JS (window.__ghostHttpDone) on the UI
+     thread. The JS thread is never blocked. Sync methods stay only
+     as a fallback for a bridge that has no async methods. */
+  var __cbSeq = 0, __cbMap = {};
+  window.__ghostHttpDone = function(id, status, body){
+    var cb = __cbMap[id];
+    if(cb){ delete __cbMap[id]; try{ cb({status: status, text: body}); }catch(e){} }
+  };
+  function nativeCallAsync(method, url, authHeader, authValue, body){
+    return new Promise(function(resolve){
+      try{
+        if(bridge && (bridge.httpGetAsync || bridge.httpPostJsonAsync)){
+          var id = ++__cbSeq;
+          __cbMap[id] = resolve;
+          if(method==="GET" && bridge.httpGetAsync) bridge.httpGetAsync(url, authHeader||"", authValue||"", id);
+          else if(method==="POST" && bridge.httpPostJsonAsync) bridge.httpPostJsonAsync(url, authHeader||"", authValue||"", body||"", id);
+          else { delete __cbMap[id]; resolve(null); return; }
+          /* Safety net: a callback that never comes resolves as
+             no-connection after 20s instead of hanging forever. */
+          setTimeout(function(){
+            if(__cbMap[id]){ delete __cbMap[id]; resolve({status:0, text:""}); }
+          }, 20000);
+          return;
+        }
+      }catch(e){}
+      resolve(null); /* no async bridge — caller falls back */
+    });
+  }
   function nativeCall(method, url, authHeader, authValue, body){
     try{
       if(!bridge) return null;
@@ -440,19 +514,24 @@
     var authH = "", authV = "";
     if(headers && headers["Authorization"]){ authH = "Authorization"; authV = headers["Authorization"]; }
     else if(headers && headers["X-API-Key"]){ authH = "X-API-Key"; authV = headers["X-API-Key"]; }
-    var nat = nativeCall(method, url, authH, authV, body);
-    if(nat) return Promise.resolve(nat);
-    var opts = {method: method, headers: headers};
-    if(body) opts.body = body;
-    return fetch(url, opts).then(function(r){ return r.text().then(function(t){ return {status:r.status, text:t}; }); });
+    return nativeCallAsync(method, url, authH, authV, body).then(function(asyncRes){
+      if(asyncRes) return asyncRes;
+      var nat = nativeCall(method, url, authH, authV, body);
+      if(nat) return nat;
+      var opts = {method: method, headers: headers};
+      if(body) opts.body = body;
+      return fetch(url, opts).then(function(r){ return r.text().then(function(t){ return {status:r.status, text:t}; }); });
+    });
   }
 
-  /* Built-in default key (v1.0.3): Mrai's Malvryx key, injected at build
-     time from the Actions secret into BuildConfig and exposed by the
-     bridge. Only used when no key is saved and the user has not opted
-     out in Settings (Clear key). Never shown on screen. */
+  /* Built-in default keys, injected at build time from the Actions
+     secrets into BuildConfig and exposed by the bridge. Only used
+     when no key is saved and the user has not opted out in Settings.
+     Never shown on screen. */
   var DEFAULT_KEY = "";
   try{ if(bridge && bridge.getDefaultKey) DEFAULT_KEY = bridge.getDefaultKey() || ""; }catch(e){}
+  var DEFAULT_BARON_KEY = "";
+  try{ if(bridge && bridge.getDefaultBaronKey) DEFAULT_BARON_KEY = bridge.getDefaultBaronKey() || ""; }catch(e){}
   /* Keys pasted from the panel often carry a trailing newline / spaces —
      that alone breaks auth. Strip ALL whitespace before use and save. */
   function cleanKey(s){ return String(s||"").replace(/\s+/g,""); }
@@ -462,16 +541,6 @@
     if(store.get("malvryx_key_optout","")==="1") return "";
     return cleanKey(DEFAULT_KEY);
   }
-
-  /* Built-in default Baron key (v1.0.4): Mrai's "Proj Ghost" key from
-     baron0.com, injected at build time from the BARON_API_KEY Actions
-     secret into BuildConfig. Same rule as Malvryx: only a default when
-     no key is saved and the user has not opted out. Never shown on
-     screen. v1.0.6: the secret now holds the EXACT key Mrai pasted in
-     chat (6 Dec 02:06 WAT), live-tested 200 — the earlier screenshot
-     transcription 401d, so never transcribe the key from a screenshot. */
-  var DEFAULT_BARON_KEY = "";
-  try{ if(bridge && bridge.getDefaultBaronKey) DEFAULT_BARON_KEY = bridge.getDefaultBaronKey() || ""; }catch(e){}
   function effectiveBaronKey(){
     var saved = cleanKey(store.get("baron_key",""));
     if(saved) return saved;
@@ -518,21 +587,33 @@
 
   /* ---------- helpers ---------- */
   function $(id){ return document.getElementById(id); }
-  /* iOS-style screen transitions (v1.0.7): outgoing fades + slides out
-     over ~220ms, incoming fades + slides up over ~320ms, ease-out
-     cubic-bezier(0.22, 1, 0.36, 1). Screens stay in the DOM during the
-     animation (visibility + opacity, never display:none mid-transition).
-     prefers-reduced-motion shortens it to a plain fade. */
+  var currentScreen = "screen-input";
   var reducedMotion = false;
   try{ reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+  /* RETRY bug, 6 Dec 03:46 WAT — root cause: show() hid the leaving
+     section with a 230ms setTimeout, but if show() was called AGAIN
+     inside those 230ms (RETRY → checking → a fast check resolves →
+     result), the stale timeout fired AFTER the section had become
+     the visible screen again and hid it. End state: NO section
+     visible — just the logo and the footer quote on empty dark
+     space, exactly Mrai's screenshot. Fix: every show() gets a
+     generation token; a hide-timeout only fires when its token is
+     still current AND its element is not the visible screen; and
+     the incoming screen immediately cancels any pending hide and
+     clears the leave-positioning styles. Belt and braces: a repair
+     check 450ms later forces the current screen visible if anything
+     still hid it, so home can never render empty again. */
+  var showSeq = 0;
   function show(id){
-    var ids = ["screen-input","screen-confirm","screen-checking","screen-result","screen-settings","screen-news"];
+    var seq = ++showSeq;
+    var ids = ["screen-input","screen-checking","screen-result","screen-settings","screen-news"];
     var incoming = $(id);
     var leaving = [];
     ids.forEach(function(s){
       if(s!==id && !$(s).classList.contains("hidden")) leaving.push($(s));
     });
     leaving.forEach(function(el){
+      el._leaveSeq = seq;
       var top = el.offsetTop;
       el.style.position = "absolute";
       el.style.top = top + "px";
@@ -545,12 +626,19 @@
       }
       el.classList.add("screen-leave");
       setTimeout(function(){
+        if(el._leaveSeq !== seq) return; /* superseded by a newer show() */
+        if(el.id === currentScreen) return; /* it is the visible screen again */
         el.classList.add("hidden");
         el.classList.remove("screen-leave");
         el.style.position=""; el.style.top=""; el.style.left=""; el.style.right="";
       }, 230);
     });
+    /* The incoming screen cancels any pending hide and any leftover
+       leave-positioning from an interrupted transition. */
+    incoming._leaveSeq = 0;
     incoming.classList.remove("hidden");
+    incoming.classList.remove("screen-leave");
+    incoming.style.position=""; incoming.style.top=""; incoming.style.left=""; incoming.style.right="";
     if(!reducedMotion){
       incoming.classList.add("screen-enter");
       requestAnimationFrame(function(){
@@ -558,12 +646,23 @@
       });
       setTimeout(function(){ incoming.classList.remove("screen-enter"); }, 400);
     }
+    /* Repair net: if the current screen somehow ended up hidden,
+       force it back. Home can never render as logo + quote only. */
+    setTimeout(function(){
+      var cur = $(currentScreen);
+      if(cur && cur.classList.contains("hidden")){
+        cur.classList.remove("hidden");
+        cur.classList.remove("screen-leave");
+        cur.style.position=""; cur.style.top=""; cur.style.left=""; cur.style.right="";
+      }
+    }, 450);
     var mc=$("menuCard"); if(mc){ mc.classList.add("hidden"); mc.classList.remove("open"); }
     var ac=$("aboutCard"); if(ac) ac.classList.add("hidden");
     var lg=$("btnLogo"); if(lg) lg.classList.remove("pressed");
+    currentScreen = id;
     window.scrollTo(0,0);
   }
-  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.7"; }
+  function appVersion(){ try{ if(bridge && bridge.getVersion) return bridge.getVersion(); }catch(e){} return "1.0.8"; }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function fmtDT(iso){
     if(!iso) return "—";
@@ -573,10 +672,24 @@
       return p(d.getDate())+"."+p(d.getMonth()+1)+"."+String(d.getFullYear()).slice(2)+" · "+p(d.getHours())+":"+p(d.getMinutes());
     }catch(e){ return "—"; }
   }
+  /* "2 min ago" — relative time for checked-at / history rows. */
+  function fmtRelative(iso){
+    if(!iso) return "";
+    try{
+      var s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime())/1000));
+      if(s < 10) return "just now";
+      if(s < 60) return s + "s ago";
+      var m = Math.floor(s/60);
+      if(m < 60) return m + (m===1 ? " min ago" : " min ago");
+      var h = Math.floor(m/60);
+      if(h < 24) return h + (h===1 ? " hr ago" : " hrs ago");
+      var d = Math.floor(h/24);
+      return d + (d===1 ? " day ago" : " days ago");
+    }catch(e){ return ""; }
+  }
   function fmtPhone(cc, num){
     var n = String(num||"").replace(/\D/g,"");
     if(n.charAt(0)==="0") n = n.slice(1);
-    // Group 3-3-rest (857 047 1234), never a trailing single digit.
     var pretty = n.length > 6
       ? n.slice(0,3) + " " + n.slice(3,6) + " " + n.slice(6)
       : n.replace(/(\d{3})(?=\d)/g,"$1 ").trim();
@@ -587,134 +700,242 @@
     if(n.charAt(0)==="0") n = n.slice(1);
     return String(cc).replace(/\D/g,"") + n;
   }
-  /* ---------- customisation (everything, like Baron's checker) ---------- */
+  function isOffline(){
+    if(window.__ghostForceOffline) return true;
+    try{ return navigator.onLine === false; }catch(e){ return false; }
+  }
+  /* ---------- customisation ---------- */
   var CUSTOM_DEFAULTS = {title:"PROJ GHOST BOT", header:"BAN BY MRAI",
     footer:"REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI",
-    bannedBy:"Mrai", cc:"234"};
+    bannedBy:"Mrai", cc:"234",
+    bannedText:"is banned from using whatsapp.",
+    activeText:"is not banned — it looks active on WhatsApp."};
   function custom(k){ var v = store.get("custom_"+k, ""); return v==="" ? CUSTOM_DEFAULTS[k] : v; }
+  function customIsDefault(){
+    var keys = ["title","header","footer","bannedBy","cc","bannedText","activeText"];
+    for(var i=0;i<keys.length;i++){ if(store.get("custom_"+keys[i],"")!=="") return false; }
+    return true;
+  }
   function applyCustom(){
     var t = custom("title"), h = custom("header"), f = custom("footer");
     var el;
     if((el=$("appTitle"))) el.textContent = t;
     if((el=$("ghostHeader"))) el.textContent = h;
     if((el=$("ghostFooter"))) el.textContent = f;
-    if((el=$("cc"))) el.value = custom("cc"); // always: hardcoded value="62" used to block a saved cc
+    /* The onboarding shows the same custom header/footer — one look. */
+    if((el=$("onboardingTitle"))) el.textContent = h;
+    if((el=$("onboardingSub"))) el.textContent = f;
+    if((el=$("cc"))) el.value = custom("cc");
     document.title = t;
   }
+  /* Key-state line: the REAL tested state, not a fixed sentence.
+     "accepted" is only shown after a test actually passed; the
+     result is remembered in prefs (key_test_baron / key_test_malvryx). */
+  function keyTestState(which){
+    return store.get("key_test_"+which, "untested");
+  }
   function refreshKeyState(){
-    var bSaved = store.get("baron_key","");
-    var bEff = effectiveBaronKey();
-    $("keyState").textContent = (bSaved || bEff || effectiveKey())
-      ? "Live checks are on."
-      : "No checker key available — checks will come back Unknown.";
-    $("apiKey").value = store.get("malvryx_key","") ? "••••••••••••••••" : "";
-    var bk = $("baronKey"); if(bk) bk.value = bSaved ? "••••••••••••••••" : "";
+    var bKey = effectiveBaronKey(), mKey = effectiveKey();
+    var bTest = keyTestState("baron"), mTest = keyTestState("malvryx");
+    var el = $("keyState");
+    /* Key fields always show masked dots when a key is effectively
+       available — a SAVED key OR the built-in default. Checking only
+       the saved pref left the fields looking empty (and alarming)
+       whenever the built-in key was the one in use. */
+    $("apiKey").value = effectiveKey() ? "••••••••••••••••" : "";
+    var bk = $("baronKey"); if(bk) bk.value = effectiveBaronKey() ? "••••••••••••••••" : "";
+    if(isOffline()){ el.textContent = "You're offline — checks need a connection."; return; }
+    if(!bKey && !mKey){ el.textContent = "No checker key — checks will come back Unknown."; return; }
+    if(bTest==="rejected" && mTest==="rejected"){ el.textContent = "Checker keys rejected — check Settings."; return; }
+    if(bTest==="accepted" || mTest==="accepted"){ el.textContent = "Live checks are on — key tested OK."; return; }
+    if(bTest==="rejected" || mTest==="rejected"){ el.textContent = "A checker key was rejected — check Settings."; return; }
+    el.textContent = "Live checks are on — key not tested yet.";
+  }
+  function refreshKeyTestLines(){
+    var map = [["baronKeyState","baron"], ["apiKeyState","malvryx"]];
+    map.forEach(function(pair){
+      var el = $(pair[0]); if(!el) return;
+      var st = keyTestState(pair[1]);
+      el.textContent = st==="accepted" ? "Tested: key accepted."
+        : st==="rejected" ? "Tested: key rejected — re-copy it."
+        : "Not tested yet.";
+    });
   }
 
-  /* ---------- flow ---------- */
+  /* ---------- flow: home validation (v1.0.8) ----------
+     NEXT is dead until the number is long enough to be real.
+     The field validates live as he types; the country code
+     auto-detects when a full international number is typed or
+     pasted into the number field. */
   var current = {cc:"234", num:"", full:"", note:""};
-  function goConfirm(){
+  function numberDigits(){ return $("number").value.replace(/\D/g,""); }
+  function numberIsValid(){
+    var n = numberDigits();
+    if(n.charAt(0)==="0") n = n.slice(1);
+    return n.length >= 7;
+  }
+  function updateNextState(){
+    var ok = numberIsValid();
+    $("btnNext").disabled = !ok || isOffline();
+    var m = $("inputMsg");
+    if(isOffline()){ m.textContent = "You're offline — checks need a connection."; m.classList.remove("hidden"); return; }
+    var raw = $("number").value;
+    if(raw && !ok){ m.textContent = "Number looks too short."; m.classList.remove("hidden"); return; }
+    m.classList.add("hidden");
+  }
+  function autoDetectCc(){
+    var raw = $("number").value;
+    if(!raw) return;
+    var p = parsePasted(raw);
+    /* Only split when the field holds a whole international number
+       (a leading + or a long digit string starting with a known CC)
+       — never fight him while he is typing a local number. */
+    if(p && (raw.indexOf("+")!==-1 || numberDigits().length >= 11) && p.num.length >= 7){
+      if(p.cc !== $("cc").value.replace(/\D/g,"") || p.num !== numberDigits()){
+        $("cc").value = p.cc;
+        $("number").value = p.num;
+      }
+    }
+  }
+
+  /* ---------- confirm pop-up (v1.0.8) ----------
+     The confirm step is an iOS-style sheet over home, not a page.
+     Backdrop fades ~200ms, card springs up ~320ms. Tapping the
+     backdrop or EDIT closes it; YES closes it, then the checking
+     screen opens. Nothing behind it is tappable while it is open. */
+  var confirmOpen = false;
+  var popupSeq = 0;
+  function openConfirmPopup(){
     var cc = $("cc").value.replace(/\D/g,"") || custom("cc");
-    var num = $("number").value.replace(/\D/g,"");
-    if(num.length < 7){ var m=$("inputMsg"); m.textContent="Enter a phone number first."; m.classList.remove("hidden"); return; }
-    $("inputMsg").classList.add("hidden");
+    var num = numberDigits();
+    if(!numberIsValid()){ updateNextState(); return; }
     current = {cc:cc, num:num, full:fmtPhone(cc,num), note:store.get("note","")};
     $("confirmNumber").textContent = current.full;
-    show("screen-confirm");
+    var pop = $("confirmPopup");
+    popupSeq++; /* cancel any pending close-hide from a fast re-open */
+    pop.classList.remove("hidden");
+    pop.classList.remove("closing");
+    confirmOpen = true;
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){ pop.classList.add("open"); });
+    });
   }
-  /* The frozen-screen fix (v1.0.7): v1.0.6 called runCheck() the same
-     tick as show("screen-checking"), and the native bridge call is
-     SYNCHRONOUS — it blocks the JS thread for up to 15s, so the
-     checking screen never got a paint and the app looked frozen on the
-     confirm screen. Now the screen paints first (80ms), the ring spins,
+  function closeConfirmPopup(cb){
+    var pop = $("confirmPopup");
+    if(!confirmOpen){ if(cb) cb(); return; }
+    confirmOpen = false;
+    var mySeq = ++popupSeq;
+    pop.classList.remove("open");
+    pop.classList.add("closing");
+    setTimeout(function(){
+      if(mySeq !== popupSeq) return; /* re-opened meanwhile — do not hide */
+      pop.classList.add("hidden");
+      pop.classList.remove("closing");
+      if(cb) cb();
+    }, reducedMotion ? 0 : 200);
+  }
+
+  /* ---------- checking (v1.0.8) ----------
+     Real stages, not one static "checking…": Connecting → Asking
+     the checker → Reading appeal status → Done. While working,
+     YES/NEXT are dead (no double-fire); CANCEL aborts back to home.
+     The screen paints first (80ms) — v1.0.7's frozen-screen fix —
      and a hard 20s watchdog guarantees the result screen ALWAYS
-     appears — success, 401, network error, or timeout. */
+     appears. With async bridge calls the JS thread stays free, so
+     the ring keeps spinning and the stage text actually paints. */
   var checkWatchdog = null;
   var checkDone = false;
+  var checkCancelled = false;
+  /* Check generation (v1.0.8): the harness caught a real bug — a
+     cancelled slow check's late response could land a STALE result
+     after a newer check had already finished, because
+     checkCancelled is one shared flag and goCheck resets it. Now
+     every check has a generation number; any continuation whose
+     generation is stale is dropped, whatever the flag says. */
+  var checkSeq = 0;
+  function checkAlive(seq){ return seq === checkSeq && !checkCancelled; }
+  function setStage(t){ var el = $("checkingStage"); if(el) el.textContent = t; }
   function goCheck(){
     checkDone = false;
+    checkCancelled = false;
+    var mySeq = ++checkSeq;
     show("screen-checking");
     $("checkingNumber").textContent = current.full;
-    setTimeout(function(){ runCheck(current); }, 80);
+    setStage("Connecting…");
+    setTimeout(function(){ if(checkAlive(mySeq)) runCheck(current, mySeq); }, 80);
     var timeoutMs = window.__ghostTestTimeoutMs || 20000;
     if(checkWatchdog) clearTimeout(checkWatchdog);
     checkWatchdog = setTimeout(function(){
-      if(!checkDone) finish({
+      if(checkAlive(mySeq) && !checkDone) finish({
         status:"unknown", banType:"—", violation:"—", category:"—",
         appeal:"—", eu:"—", bannedAt:"—", appealFiled:"—",
         checkedAt:new Date().toISOString(),
         note:"Timed out after 20s — no connection. Try again."
-      });
+      }, mySeq);
     }, timeoutMs);
+  }
+  function cancelCheck(){
+    checkCancelled = true;
+    checkDone = true;
+    if(checkWatchdog){ clearTimeout(checkWatchdog); checkWatchdog = null; }
+    show("screen-input");
+    updateNextState();
   }
 
   /* ---------- the check (honest: no key = Unknown, never faked) ----------
-     Baron Panel API first (real ban type / violation / appeal fields),
-     Malvryx second as fallback. Any Baron error falls through to
-     Malvryx; if both fail, Unknown with a plain message. */
-  function runCheck(cur){
+     Primary checker first (real ban type / violation / appeal
+     fields), backup second. Any primary error falls through to
+     the backup; if both fail, Unknown with a plain message. */
+  function runCheck(cur, seq){
+    if(!checkAlive(seq)) return;
     var phoneDigits = digits(cur.cc, cur.num);
     var checkedAt = new Date().toISOString();
     var baronKey = effectiveBaronKey();
-    if(baronKey){ runBaron(cur, baronKey, phoneDigits, checkedAt); return; }
-    runMalvryx(cur, phoneDigits, checkedAt);
+    if(baronKey){ setStage("Asking the checker…"); runBaron(cur, baronKey, phoneDigits, checkedAt, seq); return; }
+    setStage("Asking the backup checker…");
+    runMalvryx(cur, phoneDigits, checkedAt, "", seq);
   }
 
-  function runBaron(cur, key, phoneDigits, checkedAt){
+  function runBaron(cur, key, phoneDigits, checkedAt, seq){
     function fallthrough(note){
-      runMalvryx(cur, phoneDigits, checkedAt, note);
+      if(!checkAlive(seq)) return;
+      setStage("Asking the backup checker…");
+      runMalvryx(cur, phoneDigits, checkedAt, note, seq);
     }
     doRequest("POST", BARON_URL, {"Authorization":"Bearer "+key, "Content-Type":"application/json", "Accept":"application/json"}, JSON.stringify({number:"+"+phoneDigits}))
       .then(function(res){
+        if(!checkAlive(seq)) return;
         var data = null;
         try{ data = JSON.parse(res.text); }catch(e){ data = null; }
-        if(res.status===401){
-          fallthrough("Main checker — key rejected (401).");
-          return;
-        }
-        if(res.status===403){
-          fallthrough("Main checker — blocked (403).");
-          return;
-        }
-        if(res.status===0){
-          fallthrough("Main checker — no connection.");
-          return;
-        }
-        if(!data || res.status>=400){
-          fallthrough("Main checker — error ("+res.status+").");
-          return;
-        }
+        if(res.status===401){ fallthrough("Main checker — key rejected (401)."); return; }
+        if(res.status===403){ fallthrough("Main checker — blocked (403)."); return; }
+        if(res.status===0){ fallthrough("Main checker — no connection."); return; }
+        if(!data || res.status>=400){ fallthrough("Main checker — error ("+res.status+")."); return; }
         var parsed = normaliseBaron(data, checkedAt);
         if(parsed.status==="unknown"){
           fallthrough("Main checker reply had no clear verdict — fell back to the backup checker.");
           return;
         }
-        /* Banned: also ask appeal-status for the appeal fields, then finish. */
         if(parsed.status==="banned"){
+          setStage("Reading appeal status…");
           doRequest("GET", BARON_APPEAL_URL + "?phone=" + encodeURIComponent("+"+phoneDigits),
             {"Authorization":"Bearer "+key, "Accept":"application/json"}, null)
             .then(function(r){ try{ return JSON.parse(r.text); }catch(e){ return null; } })
             .then(function(a){
+              if(!checkAlive(seq)) return;
               if(a) mergeAppeal(parsed, a);
-              finish(parsed);
+              setStage("Done.");
+              finish(parsed, seq);
             })
-            .catch(function(){ finish(parsed); });
+            .catch(function(){ if(checkAlive(seq)){ setStage("Done."); finish(parsed, seq); } });
           return;
         }
-        finish(parsed);
+        setStage("Done.");
+        finish(parsed, seq);
       })
       .catch(function(){ fallthrough("Main checker — no connection."); });
   }
 
-  /* Baron v2 response fields are not published, so parse defensively:
-     look under any common name, nested or flat. Never invent a field.
-     Live response, 6 Dec 2026 (POST /api/v2/check):
-     {"banned":true,"mod_ban":false,"ban_type":"hard_ban",
-      "violation_label":"Not allowed to use WhatsApp",
-      "violation_category":"unknown","violation_reason":"",
-      "in_app_ban_appeal":true,"is_eu":false}
-     No banned_at / appeal_filed in the check reply — those come from
-     GET /api/v2/appeal-status (mergeAppeal below) or local history. */
   function baronPick(o, names){
     if(!o || typeof o!=="object") return undefined;
     for(var i=0;i<names.length;i++){ if(o[names[i]]!==undefined && o[names[i]]!==null) return o[names[i]]; }
@@ -733,11 +954,8 @@
        rs==="clean" || rs==="ok" || rs==="registered") status = "active";
     var seen = firstSeen(digits(current.cc, current.num));
     var banType = baronPick(data, ["ban_type","banType","type"]);
-    /* violation_label FIRST: violation_reason is "" in the live reply,
-       and baronPick returns the first non-null value, so picking
-       violation_reason before the label would show a blank field. */
     var violation = baronPick(data, ["violation_label","violationLabel","violation","reason","violation_reason","violationReason"]);
-    var out = {
+    return {
       status:status,
       banType: banType===undefined ? "—" : String(banType),
       violation: (violation===undefined || violation==="") ? "—" : String(violation),
@@ -760,7 +978,6 @@
       checkedAt:checkedAt, source:"Main checker",
       note: ""
     };
-    return out;
   }
   function mergeAppeal(parsed, a){
     var v;
@@ -772,7 +989,7 @@
     if(v!==undefined && v!==null && String(v)!=="") parsed.eu = String(v);
   }
 
-  function runMalvryx(cur, phoneDigits, checkedAt, baronNote){
+  function runMalvryx(cur, phoneDigits, checkedAt, baronNote, seq){
     var key = effectiveKey();
     var bn = baronNote ? baronNote + " " : "";
     if(!key){
@@ -781,22 +998,17 @@
         appeal:"—", eu:"—", bannedAt:"—", appealFiled:"—",
         checkedAt:checkedAt, source:"No API key — no live check made",
         note:(baronNote ? baronNote+" " : "") + "No key — add one in Settings."
-      });
+      }, seq);
       return;
     }
     function unknownResult(source, note){
       finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
-        bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:source, note:bn + note});
+        bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:source, note:bn + note}, seq);
     }
-    /* Live-tested 5 Dec 2026: param is definitely `phone` with a leading +,
-       header is X-API-Key. ?phoneNumber= returns MISSING_PHONE, so there is
-       no phoneNumber fallback any more. Error codes from the live test:
-       SERVICE_ERROR = key accepted, checker backend down;
-       INVALID_FORMAT = phone must start with + and a country code;
-       MISSING_PHONE = the phone param was missing (should never happen). */
     var url = MALVRYX_URL + "?phone=" + encodeURIComponent("+" + phoneDigits);
     doRequest("GET", url, {"X-API-Key":key, "Accept":"application/json"}, null)
       .then(function(res){
+        if(!checkAlive(seq)) return;
         var data = null;
         try{ data = JSON.parse(res.text); }catch(e){ data = null; }
         if(res.status===401 || res.status===403){
@@ -834,17 +1046,17 @@
         }
         var r = normalise(data, checkedAt);
         if(bn && r.status==="unknown") r.note = bn + r.note;
-        finish(r);
+        setStage("Done.");
+        finish(r, seq);
       })
       .catch(function(){
+        if(!checkAlive(seq)) return;
         finish({status:"unknown", banType:"—", violation:"—", category:"—", appeal:"—", eu:"—",
           bannedAt:"—", appealFiled:"—", checkedAt:checkedAt, source:"Backup checker — no connection (0)",
-          note:bn + "No connection. Try again."});
+          note:bn + "No connection. Try again."}, seq);
       });
     }
 
-  /* Malvryx's public docs do not publish the exact response fields, so parse
-     defensively: look for banned/active/status-style fields under any common name. */
   function pick(o){
     var keys = ["banned","is_banned","isBanned","ban","status","state","result","active","is_active","registered"];
     for(var i=0;i<keys.length;i++){
@@ -874,38 +1086,101 @@
     };
   }
 
-  function finish(r){
+  /* ---------- result rendering (v1.0.8, context-aware) ----------
+     BANNED: the FULL details table, exactly as v1.0.7 — Phone, Ban
+     type, Violation, Category, Appeal, EU, Banned at, Appeal filed,
+     Checked at — INCLUDING the rows that show "—". (Mrai, 6 Dec:
+     leave ban results with — alone for now instead of silencing
+     them.) Buttons: Appeal + Exit.
+     ACTIVE: minimal — number + active text + checked time ONLY.
+     No details table, no status box, no notes. Buttons: Exit only.
+     UNKNOWN: trimmed — only rows that have a value (Phone and
+     Checked at always stay). Buttons: Retry front and centre + Exit.
+     "Banned by" only ever appears on a real banned verdict. */
+  function finish(r, seq){
+    /* A stale generation (a cancelled check whose late response
+       arrived after a newer check started) is dropped here too —
+       the callers guard as well, this is the last line of defence. */
+    if(seq !== undefined && seq !== checkSeq) return;
+    if(checkCancelled) return;
     checkDone = true;
     if(checkWatchdog){ clearTimeout(checkWatchdog); checkWatchdog = null; }
-    var hist = recordHistory(digits(current.cc, current.num), r.status);
+    recordHistory(digits(current.cc, current.num), r.status);
     var full = current.full;
+    var rel = fmtRelative(r.checkedAt);
+    var checkedLine = "Checked " + (rel || "just now") + " · " + fmtDT(r.checkedAt);
+
+    var detailsBox = $("detailsBox"), statusBox = $("statusBox"),
+        honesty = $("honestyNote"), noteBox = $("userNoteBox"),
+        activeLine = $("activeChecked"), retryRow = $("retryRow"),
+        btnSupport = $("btnSupport"), btnExit = $("btnExit"),
+        btnRetry = $("btnRetry");
+
+    /* Reset every row to visible first; each verdict then hides
+       what does not apply to it. */
+    ["rowPhone","rowBanType","rowViolation","rowCategory","rowAppeal",
+     "rowEu","rowBannedAt","rowAppealFiled","rowCheckedAt","rowBannedBy"
+    ].forEach(function(id){ var el = $(id); if(el) el.classList.remove("hidden"); });
+    detailsBox.classList.remove("hidden");
+    statusBox.classList.remove("hidden");
+    honesty.classList.remove("hidden");
+    activeLine.classList.add("hidden");
+    retryRow.classList.add("hidden");
+    btnSupport.classList.remove("hidden");
+    btnExit.classList.remove("hidden");
+
     $("dPhone").textContent = full;
     setField("dBanType", r.banType); setField("dViolation", r.violation);
     setField("dCategory", r.category); setField("dAppeal", r.appeal); setField("dEu", r.eu);
     setField("dBannedAt", r.bannedAt); setField("dAppealFiled", r.appealFiled);
-    $("dCheckedAt").textContent = fmtDT(r.checkedAt);
+    $("dCheckedAt").textContent = fmtDT(r.checkedAt) + (rel ? " · " + rel : "");
     $("dBannedBy").textContent = r.status==="banned" ? custom("bannedBy") : "—";
-    $("honestyNote").textContent = r.note || "";
-    var nb = $("userNoteBox");
-    if(current.note){ nb.classList.remove("hidden"); nb.textContent = current.note; }
-    else nb.classList.add("hidden");
+    honesty.textContent = r.note || "";
+    if(current.note){ noteBox.classList.remove("hidden"); noteBox.textContent = current.note; }
+    else noteBox.classList.add("hidden");
 
-    var box = $("statusBox"), title = $("statusTitle"), sub = $("statusSub");
+    var box = statusBox, title = $("statusTitle"), sub = $("statusSub");
     if(r.status==="banned"){
-      $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>is banned from using whatsapp.<br>By "+esc(custom("bannedBy"));
+      /* FULL table, "—" rows included — nothing silenced. */
+      $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>"+esc(custom("bannedText"))+"<br>By "+esc(custom("bannedBy"));
       box.className = "statusbox banned";
       title.textContent = "Banned";
       sub.textContent = "The checker says this number is banned right now.";
+      btnRetry.classList.add("hidden");
+      btnSupport.classList.remove("hidden");
     } else if(r.status==="active"){
-      $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>is not banned — it looks active on WhatsApp.";
-      box.className = "statusbox";
-      title.textContent = "Active";
-      sub.textContent = "The checker says this number is active right now.";
+      /* MINIMAL: number + active text + checked time. Nothing else. */
+      $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>"+esc(custom("activeText"));
+      activeLine.textContent = checkedLine;
+      activeLine.classList.remove("hidden");
+      detailsBox.classList.add("hidden");
+      statusBox.classList.add("hidden");
+      honesty.classList.add("hidden");
+      noteBox.classList.add("hidden");
+      btnRetry.classList.add("hidden");
+      btnSupport.classList.add("hidden");
+      btnExit.classList.remove("hidden");
     } else {
+      /* UNKNOWN, trimmed: hide the detail rows that have no value
+         (Phone and Checked at always stay). */
       $("verdictText").innerHTML = "<b>"+esc(full)+"</b><br>ban status is unknown.";
       box.className = "statusbox unknown";
       title.textContent = "Unknown";
       sub.textContent = "No verified verdict. Nothing was guessed.";
+      var keepRows = {rowPhone:true, rowCheckedAt:true};
+      ["rowBanType","rowViolation","rowCategory","rowAppeal",
+       "rowEu","rowBannedAt","rowAppealFiled","rowBannedBy"
+      ].forEach(function(id){
+        var row = $(id);
+        if(row && !keepRows[id]){
+          var v = row.querySelector(".v");
+          if(v && (v.textContent==="—" || v.textContent==="Unknown")) row.classList.add("hidden");
+        }
+      });
+      retryRow.classList.remove("hidden");
+      btnRetry.classList.remove("hidden");
+      btnSupport.classList.add("hidden");
+      btnExit.classList.remove("hidden");
     }
     show("screen-result");
   }
@@ -923,13 +1198,14 @@
     if(!list.length){ box.innerHTML = "<h3>HISTORY</h3><p class='hint'>No checks yet in this app.</p>"; return; }
     var html = "<h3>HISTORY — THIS APP ONLY</h3>";
     list.forEach(function(h){
-      html += "<div class='hrow' data-phone='"+esc(h.phone)+"'><span>+"+esc(h.phone)+"</span><span class='s'>"+esc(h.last_status||"unknown")+" · "+esc(fmtDT(h.last_checked_at))+"</span></div>";
+      var rel = fmtRelative(h.last_checked_at);
+      html += "<div class='hrow' data-phone='"+esc(h.phone)+"'><span>+"+esc(h.phone)+"</span><span class='s'>"+esc(h.last_status||"unknown")+(rel ? " · " + esc(rel) : "")+"</span></div>";
     });
     html += "<div class='center'><button type='button' id='btnClearHistory2' style='background:transparent;border:0;color:var(--ink-dim);font-family:var(--serif);font-size:12px;letter-spacing:.25em;padding:12px 8px 4px;cursor:pointer;'>CLEAR HISTORY</button></div>";
     box.innerHTML = html;
     var ch = $("btnClearHistory2");
     if(ch) ch.addEventListener("click", function(e){
-      e.stopPropagation(); saveHistory([]); renderHistory();
+      e.stopPropagation(); saveHistory([]); renderHistory(); updateMenuBadges();
     });
     box.querySelectorAll(".hrow").forEach(function(row){
       row.addEventListener("click", function(){
@@ -943,17 +1219,19 @@
         $("cc").value = ccUsed;
         $("number").value = numUsed;
         $("historyCard").classList.add("hidden");
-        goConfirm();
+        updateNextState();
+        openConfirmPopup();
       });
     });
   }
 
-  /* ---------- smart paste (v1.0.7) ----------
-     Reads the clipboard through the native bridge (JS clipboard from a
-     file:// WebView is unreliable) and fills CC + number correctly for
-     "+234 811 194 8764", "2348111948764", "08111948764", "811 194 8764",
-     "(+62) 857-047-1234", "wa.me/2348111948764", and any mix of spaces,
-     dashes or parentheses. */
+  /* ---------- smart paste + red dot (v1.0.8) ----------
+     No big PASTE button any more. One small red dot next to the
+     number input: RED + glowing = the clipboard holds a parseable
+     phone number, tap to fill; GREY + dim = clipboard empty / no
+     number, dead. The clipboard is checked after first paint and
+     whenever the home screen shows / the app returns to the
+     foreground — never polled, never blocking paint. */
   var COMMON_CCS = ["234","62","233","254","256","255","263","260","971","966","964","965","962","353","380","420","385","386","355","359","372","371","370","381","387","382","383","389","373","374","375","995","994","996","998","44","91","27","92","20","49","33","39","34","31","46","47","41","43","61","81","82","86","55","52","51","54","57","58","63","65","60","84","66","90","98","48","36","40","1","7"];
   function parsePasted(raw){
     if(!raw) return null;
@@ -973,34 +1251,44 @@
     }
     if(d.charAt(0)==="0") return {cc:defCc, num:d.replace(/^0+/,"")};
     if(d.indexOf(defCc)===0 && d.length-defCc.length>=7) return {cc:defCc, num:d.slice(defCc.length)};
-    /* No "+" and no leading 0: a bare local number ("811 194 8764") is
-       far more likely than a foreign number missing its "+". Only
-       accept a guessed country code when it leaves a full national
-       number behind (>= 9 digits) — so "81" does not eat the first
-       two digits of a Nigerian number. Otherwise default CC. */
     for(i=0;i<COMMON_CCS.length;i++){
       c = COMMON_CCS[i];
       if(d.indexOf(c)===0 && d.length-c.length>=9) return {cc:c, num:d.slice(c.length)};
     }
     return {cc:defCc, num:d};
   }
+  var lastParsedPaste = null;
+  function readClipboardRaw(){
+    try{ if(bridge && bridge.getClipboardText) return bridge.getClipboardText() || ""; }catch(e){ return ""; }
+    return "";
+  }
+  function refreshPasteDot(){
+    var dot = $("pasteDot");
+    if(!dot) return;
+    lastParsedPaste = parsePasted(readClipboardRaw());
+    if(lastParsedPaste) dot.classList.add("live");
+    else dot.classList.remove("live");
+  }
   function doPaste(){
-    var raw = "";
-    try{ if(bridge && bridge.getClipboardText) raw = bridge.getClipboardText() || ""; }catch(e){}
-    var p = parsePasted(raw);
+    var p = lastParsedPaste || parsePasted(readClipboardRaw());
     var m = $("inputMsg");
     if(!p){ m.textContent = "No phone number in clipboard."; m.classList.remove("hidden"); return; }
     m.classList.add("hidden");
     $("cc").value = p.cc;
     $("number").value = p.num;
+    updateNextState();
     var wrap = document.querySelector(".card.inputcard .inputs");
     if(wrap){ wrap.classList.remove("flash"); void wrap.offsetWidth; wrap.classList.add("flash"); }
   }
 
-  /* ---------- updater (v1.0.7) ----------
+  /* ---------- updater (v1.0.7, un-frozen in v1.0.8) ----------
      Settings-only, never automatic. Compares the latest GitHub release
      tag with the installed version; DOWNLOAD hands the APK URL to the
-     native bridge, which downloads it and opens the system installer. */
+     native bridge, which downloads it and opens the system installer.
+     The v1.0.7 freeze: doRequest ran the native call SYNCHRONOUSLY on
+     the JS thread, so the tap blocked the whole app for up to 15s.
+     With the async bridge (v1.0.8) the "Checking…" line paints at once
+     and the UI stays responsive while the check runs. */
   var latestUpdate = null;
   function cmpVer(a, b){
     var pa = String(a||"").replace(/^v/,"").split("."), pb = String(b||"").replace(/^v/,"").split(".");
@@ -1013,6 +1301,7 @@
   $("btnCheckUpdate").addEventListener("click", function(){
     var um = $("updateMsg"), row = $("updateRow");
     row.classList.add("hidden");
+    latestUpdate = null;
     um.textContent = "Checking for updates…";
     doRequest("GET", "https://api.github.com/repos/mrai-tech/proj-ghost/releases/latest", {"Accept":"application/vnd.github+json"}, null)
       .then(function(res){
@@ -1028,6 +1317,10 @@
         latestUpdate = {version: tag.replace(/^v/,""), url: apk};
         um.textContent = "Update available: "+tag+" — tap Download.";
         row.classList.remove("hidden");
+        /* A newer release learned here is an unread news item — the
+           menu dot lights up until he opens News. */
+        store.set("news_latest_tag", tag);
+        updateMenuBadges();
       })
       .catch(function(){ um.textContent = "Couldn't check — no connection."; });
   });
@@ -1039,18 +1332,46 @@
     }catch(e){ $("updateMsg").textContent = "Download failed — try again."; }
   });
 
-  /* ---------- news (v1.0.7) ----------
+  /* ---------- news (v1.0.7, cleaned in v1.0.8) ----------
      Latest 5 releases from GitHub, cached on the phone so it works
-     offline. Never a frozen screen: cached news or the offline line. */
+     offline. v1.0.7 showed raw release notes — tags, commit SHAs and
+     technical strings. v1.0.8 cleans every item before display:
+     commit SHAs, markdown, links and URLs are stripped; only the
+     version, the date, and the first 1–2 human-readable lines stay.
+     A release with no human-readable notes shows "Update available." */
+  function cleanNewsNotes(body){
+    var s = String(body||"");
+    s = s.replace(/```[\s\S]*?```/g, " ");
+    s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
+    s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+    s = s.replace(/https?:\/\/\S+/g, " ");
+    s = s.replace(/#{1,6}\s*/g, "");
+    s = s.replace(/\b[0-9a-f]{7,40}\b/gi, " ");
+    s = s.replace(/[*_`>|~]/g, "");
+    var lines = s.split(/\r?\n/).map(function(l){
+        /* Strip list markers first ("- feat: …" is still a feat line). */
+        return l.replace(/\s+/g," ").trim().replace(/^([-*•]|\d+\.)\s+/,"");
+      })
+      .filter(function(l){
+        if(!l) return false;
+        if(/^[\-\*\#\d\.\)\s]*$/.test(l)) return false;
+        if(/^(feat|fix|chore|docs|refactor|perf|test|ci|build|style)(\([^)]*\))?:/i.test(l)) return false;
+        if(/^v?\d+\.\d+\.\d+/.test(l)) return false;
+        return true;
+      });
+    var out = lines.slice(0,2).join(" ");
+    return out.length > 200 ? out.slice(0,200).trim() : out;
+  }
   function renderNews(list){
     var box = $("newsList");
     if(!list || !list.length){ box.innerHTML = "<p class='hint'>No news yet — check your connection.</p>"; return; }
     var html = "";
     list.forEach(function(n){
       var dt = n.date ? fmtDT(n.date) : "";
+      var notes = n.notes || "Update available.";
       html += "<div class='drow' style='display:block;'><b style='font-family:var(--serif); letter-spacing:.12em;'>" + esc(n.version) + "</b>"
         + (dt ? " <span style='color:var(--ink-dim);'>" + esc(dt) + "</span>" : "")
-        + "<div style='margin-top:4px;'>" + esc(n.notes||"") + "</div></div>";
+        + "<div style='margin-top:4px;'>" + esc(notes) + "</div></div>";
     });
     box.innerHTML = html;
   }
@@ -1059,42 +1380,106 @@
     var cached = null;
     try{ cached = JSON.parse(store.get("news_cache","null")); }catch(e){}
     if(cached && cached.length) renderNews(cached);
-    else $("newsList").innerHTML = "<p class='hint'>Loading news…</p>";
+    else renderNews(null);
+    /* Mark the news as seen — the menu dot clears. Seen is the
+       newest tag known from any source (list or updater). */
+    var latestKnown = (cached && cached.length && cached[0].version) ? String(cached[0].version) : store.get("news_latest_tag","");
+    if(latestKnown) store.set("news_seen_tag", latestKnown);
+    updateMenuBadges();
     doRequest("GET", "https://api.github.com/repos/mrai-tech/proj-ghost/releases?per_page=5", {"Accept":"application/vnd.github+json"}, null)
       .then(function(res){
         var d = null; try{ d = JSON.parse(res.text); }catch(e){}
-        if(res.status!==200 || !d || !d.length){ if(!cached || !cached.length) renderNews(null); return; }
+        if(res.status!==200 || !d || !d.length){ return; }
         var list = d.slice(0,5).map(function(r){
-          return {version:String(r.tag_name||""), date:r.published_at||"", notes:String(r.body||"").replace(/\s+/g," ").slice(0,200)};
+          var notes = cleanNewsNotes(r.body||"");
+          return {version:String(r.tag_name||""), date:r.published_at||"", notes:notes || "Update available."};
         });
         store.set("news_cache", JSON.stringify(list));
         renderNews(list);
+        if(list[0] && list[0].version) store.set("news_seen_tag", String(list[0].version));
+        updateMenuBadges();
       })
-      .catch(function(){ if(!cached || !cached.length) renderNews(null); });
+      .catch(function(){});
   }
 
+  /* ---------- menu badges (v1.0.8) ----------
+     History is greyed out when there is nothing in it; News gets a
+     red dot when the cached latest release is newer than the last
+     one he actually opened. */
+  function updateMenuBadges(){
+    var hist = $("menuHistory");
+    if(hist) hist.classList.toggle("disabled", getHistory().length===0);
+    var dot = $("newsDot");
+    if(dot){
+      /* The newest tag we know about: either the news list's first
+         item, or the tag the updater found (a newer release learned
+         without opening News is still unread). */
+      var cached = null;
+      try{ cached = JSON.parse(store.get("news_cache","null")); }catch(e){}
+      var latest = store.get("news_latest_tag","");
+      if(!latest && cached && cached.length) latest = String(cached[0].version||"");
+      var seen = store.get("news_seen_tag","");
+      dot.classList.toggle("hidden", !latest || latest===seen);
+    }
+  }
+
+  /* ---------- device back guard (v1.0.8) ----------
+     Android back NEVER closes the whole app from an inner page.
+     MainActivity asks JS (window.__ghostHandleBack): true = the
+     back press was consumed by navigating somewhere, false = we
+     are on the home input screen and the app may exit. */
+  window.__ghostHandleBack = function(){
+    try{
+      if(confirmOpen){ closeConfirmPopup(); return true; }
+      var mc = $("menuCard");
+      if(mc && !mc.classList.contains("hidden")){ mc.classList.add("hidden"); mc.classList.remove("open"); return true; }
+      var ac = $("aboutCard");
+      if(ac && !ac.classList.contains("hidden")){ ac.classList.add("hidden"); return true; }
+      var sc = $("supportCard");
+      if(sc && !sc.classList.contains("hidden")){ sc.classList.add("hidden"); return true; }
+      var hc = $("historyCard");
+      if(hc && !hc.classList.contains("hidden")){ hc.classList.add("hidden"); return true; }
+      if(currentScreen==="screen-checking"){ cancelCheck(); return true; }
+      if(currentScreen!=="screen-input"){ show("screen-input"); updateNextState(); refreshKeyState(); return true; }
+      return false;
+    }catch(e){ return false; }
+  };
+
   /* ---------- wiring ---------- */
-  $("btnNext").addEventListener("click", goConfirm);
-  $("btnPaste").addEventListener("click", doPaste);
-  $("btnClose").addEventListener("click", function(){
-    $("number").value=""; show("screen-input");
+  $("btnNext").addEventListener("click", openConfirmPopup);
+  $("pasteDot").addEventListener("click", function(){
+    if(!$("pasteDot").classList.contains("live")) return;
+    doPaste();
   });
-  $("btnEdit").addEventListener("click", function(){ show("screen-input"); });
-  $("btnYes").addEventListener("click", goCheck);
+  $("btnClose").addEventListener("click", function(){
+    $("number").value=""; updateNextState(); show("screen-input");
+  });
+  $("btnEdit").addEventListener("click", function(){ closeConfirmPopup(); });
+  $("confirmPopup").addEventListener("click", function(e){
+    if(e.target === $("confirmPopup")) closeConfirmPopup();
+  });
+  $("btnYes").addEventListener("click", function(){
+    closeConfirmPopup(function(){ goCheck(); });
+  });
+  $("btnCancelCheck").addEventListener("click", cancelCheck);
   $("btnRetry").addEventListener("click", function(){ goCheck(); });
   $("btnExit").addEventListener("click", function(){
     $("supportCard").classList.add("hidden");
-    $("number").value=""; show("screen-input");
+    $("number").value=""; updateNextState(); show("screen-input");
   });
   $("btnSupport").addEventListener("click", function(){ $("supportCard").classList.toggle("hidden"); });
   $("btnSupportClose").addEventListener("click", function(){ $("supportCard").classList.add("hidden"); });
   function openSettings(){
-    $("settingsMsg").textContent=""; refreshKeyState();
+    $("settingsMsg").textContent=""; $("updateMsg").textContent=""; $("updateRow").classList.add("hidden");
+    refreshKeyState(); refreshKeyTestLines();
     $("setTitle").value = custom("title"); $("setHeader").value = custom("header");
     $("setFooter").value = custom("footer"); $("setBannedBy").value = custom("bannedBy");
+    $("setBannedText").value = custom("bannedText"); $("setActiveText").value = custom("activeText");
     $("setCc").value = custom("cc");
     $("setNote").value = store.get("note","");
-    keyDirty.baron = false; keyDirty.malvryx = false;
+    keyDirty.baron = false; keyDirty.malvryx = false; settingsDirty = false;
+    $("btnSaveAll").disabled = true;
+    refreshSettingsButtons();
     show("screen-settings");
   }
   /* SAVE ALL (v1.0.6) — the only save button in Settings. Saves both
@@ -1103,10 +1488,25 @@
      unchanged, a new value is saved (whitespace stripped), and an
      emptied field clears that key AND opts out of the built-in default
      — otherwise SAVE ALL with untouched empty key fields would kill
-     the built-in keys. Custom fields are always saved (trimmed). */
+     the built-in keys. v1.0.8: the button is DEAD until something
+     actually changed (settingsDirty). */
   var keyDirty = {baron:false, malvryx:false};
-  $("baronKey").addEventListener("input", function(){ keyDirty.baron = true; });
-  $("apiKey").addEventListener("input", function(){ keyDirty.malvryx = true; });
+  var settingsDirty = false;
+  function markSettingsDirty(){ settingsDirty = true; $("btnSaveAll").disabled = false; refreshSettingsButtons(); }
+  function refreshSettingsButtons(){
+    var b = $("btnTestBaron"), m = $("btnTestMalvryx");
+    if(b) b.disabled = !effectiveBaronKey();
+    if(m) m.disabled = !effectiveKey();
+    var r = $("btnResetCustom");
+    if(r) r.disabled = customIsDefault();
+  }
+  ["setTitle","setHeader","setFooter","setBannedBy","setBannedText","setActiveText","setCc","setNote"
+  ].forEach(function(id){
+    var el = $(id);
+    if(el) el.addEventListener("input", markSettingsDirty);
+  });
+  $("baronKey").addEventListener("input", function(){ keyDirty.baron = true; markSettingsDirty(); });
+  $("apiKey").addEventListener("input", function(){ keyDirty.malvryx = true; markSettingsDirty(); });
   function saveKeyField(inputId, dirty, storeKey, optoutKey){
     if(!dirty) return;
     var raw = $(inputId).value;
@@ -1116,32 +1516,38 @@
     else { store.del(storeKey); store.set(optoutKey, "1"); }
   }
   $("btnSaveAll").addEventListener("click", function(){
+    if($("btnSaveAll").disabled) return;
     saveKeyField("baronKey", keyDirty.baron, "baron_key", "baron_key_optout");
     saveKeyField("apiKey", keyDirty.malvryx, "malvryx_key", "malvryx_key_optout");
     store.set("custom_title", $("setTitle").value.trim());
     store.set("custom_header", $("setHeader").value.trim());
     store.set("custom_footer", $("setFooter").value.trim());
     store.set("custom_bannedBy", $("setBannedBy").value.trim());
+    store.set("custom_bannedText", $("setBannedText").value.trim());
+    store.set("custom_activeText", $("setActiveText").value.trim());
     store.set("note", $("setNote").value.trim());
     var cc = $("setCc").value.replace(/\D/g,"");
     store.set("custom_cc", cc);
     if(cc) $("cc").value = cc;
-    keyDirty.baron = false; keyDirty.malvryx = false;
+    keyDirty.baron = false; keyDirty.malvryx = false; settingsDirty = false;
+    $("btnSaveAll").disabled = true;
     applyCustom();
-    refreshKeyState();
+    refreshKeyState(); refreshKeyTestLines(); refreshSettingsButtons();
     $("settingsMsg").textContent = "Saved.";
   });
   /* RESET (v1.0.6) — customisation ONLY, back to the Ghost defaults.
-     It never touches either API key. On its own row so it can't be
-     tapped by accident. */
+     It never touches either API key. v1.0.8: dead until the look
+     actually differs from the defaults. */
   $("btnResetCustom").addEventListener("click", function(){
-    ["title","header","footer","bannedBy","cc"].forEach(function(k){ store.del("custom_"+k); });
+    if($("btnResetCustom").disabled) return;
+    ["title","header","footer","bannedBy","cc","bannedText","activeText"].forEach(function(k){ store.del("custom_"+k); });
     $("cc").value = CUSTOM_DEFAULTS.cc; applyCustom(); openSettings();
     $("settingsMsg").textContent = "Reset to the Ghost defaults.";
   });
   $("btnLogo").addEventListener("click", function(){
     var mc = $("menuCard");
     var opening = mc.classList.contains("hidden");
+    updateMenuBadges();
     mc.classList.toggle("hidden");
     $("aboutCard").classList.add("hidden");
     this.classList.toggle("pressed", opening);
@@ -1152,6 +1558,7 @@
   });
   $("menuSettings").addEventListener("click", function(){ $("menuCard").classList.add("hidden"); openSettings(); });
   $("menuHistory").addEventListener("click", function(){
+    if(getHistory().length===0) return;
     $("menuCard").classList.add("hidden");
     show("screen-input"); renderHistory(); $("historyCard").classList.remove("hidden");
   });
@@ -1159,7 +1566,7 @@
     $("menuCard").classList.add("hidden");
     openNews();
   });
-  $("btnNewsBack").addEventListener("click", function(){ show("screen-input"); });
+  $("btnNewsBack").addEventListener("click", function(){ show("screen-input"); updateNextState(); });
   $("menuAbout").addEventListener("click", function(){
     $("menuCard").classList.add("hidden");
     $("aboutTitle").textContent = "PROJ GHOST v" + appVersion();
@@ -1167,37 +1574,51 @@
     $("aboutCard").classList.remove("hidden");
   });
   $("btnAboutClose").addEventListener("click", function(){ $("aboutCard").classList.add("hidden"); });
-  $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); applyCustom(); show("screen-input"); });
+  $("btnBackSettings").addEventListener("click", function(){ refreshKeyState(); applyCustom(); show("screen-input"); updateNextState(); });
   $("btnTestBaron").addEventListener("click", function(){
+    if($("btnTestBaron").disabled) return;
     var k = effectiveBaronKey();
     if(!k){ $("settingsMsg").textContent = "No main key to test — add one first."; return; }
     $("settingsMsg").textContent = "Testing checker…";
     doRequest("GET", "https://baron0.com/api/v2/me", {"Authorization":"Bearer "+k, "Accept":"application/json"}, null)
       .then(function(res){
-        if(res.status===200) $("settingsMsg").textContent = "Checker OK — key accepted.";
-        else if(res.status===401) $("settingsMsg").textContent = "Checker key rejected (401) — re-copy the key.";
-        else if(res.status===403) $("settingsMsg").textContent = "Checker blocked (403).";
-        else if(res.status===0) $("settingsMsg").textContent = "Checker unreachable — no connection.";
+        if(res.status===200){ store.set("key_test_baron","accepted"); $("settingsMsg").textContent = "Checker OK — key accepted."; }
+        else if(res.status===401){ store.set("key_test_baron","rejected"); $("settingsMsg").textContent = "Checker key rejected (401) — re-copy the key."; }
+        else if(res.status===403){ store.set("key_test_baron","rejected"); $("settingsMsg").textContent = "Checker blocked (403)."; }
+        else if(res.status===0){ $("settingsMsg").textContent = "Checker unreachable — no connection."; }
         else $("settingsMsg").textContent = "Checker error ("+res.status+").";
+        refreshKeyTestLines(); refreshKeyState();
       })
       .catch(function(){ $("settingsMsg").textContent = "Checker unreachable — no connection."; });
   });
   $("btnTestMalvryx").addEventListener("click", function(){
+    if($("btnTestMalvryx").disabled) return;
     var k = effectiveKey();
     if(!k){ $("settingsMsg").textContent = "No backup key to test — add one first."; return; }
     $("settingsMsg").textContent = "Testing backup…";
     doRequest("GET", MALVRYX_URL + "?phone=" + encodeURIComponent("+2348108137910"), {"X-API-Key":k, "Accept":"application/json"}, null)
       .then(function(res){
         var d = null; try{ d = JSON.parse(res.text); }catch(e){}
-        if(d && d.code==="SERVICE_ERROR") $("settingsMsg").textContent = "Backup key OK — service down.";
-        else if(res.status===200) $("settingsMsg").textContent = "Backup OK.";
-        else if(res.status===401 || res.status===403) $("settingsMsg").textContent = "Backup key rejected ("+res.status+").";
-        else if(res.status===0) $("settingsMsg").textContent = "Backup unreachable — no connection.";
+        if(d && d.code==="SERVICE_ERROR"){ store.set("key_test_malvryx","accepted"); $("settingsMsg").textContent = "Backup key OK — service down."; }
+        else if(res.status===200){ store.set("key_test_malvryx","accepted"); $("settingsMsg").textContent = "Backup OK."; }
+        else if(res.status===401 || res.status===403){ store.set("key_test_malvryx","rejected"); $("settingsMsg").textContent = "Backup key rejected ("+res.status+")."; }
+        else if(res.status===0){ $("settingsMsg").textContent = "Backup unreachable — no connection."; }
         else $("settingsMsg").textContent = "Backup error ("+res.status+").";
+        refreshKeyTestLines(); refreshKeyState();
       })
       .catch(function(){ $("settingsMsg").textContent = "Backup unreachable — no connection."; });
   });
-  $("number").addEventListener("keydown", function(e){ if(e.key==="Enter") goConfirm(); });
+  $("number").addEventListener("keydown", function(e){ if(e.key==="Enter") openConfirmPopup(); });
+  $("number").addEventListener("input", function(){ updateNextState(); autoDetectCc(); });
+  $("cc").addEventListener("input", function(){ updateNextState(); });
+  window.addEventListener("online", function(){ updateNextState(); refreshKeyState(); });
+  window.addEventListener("offline", function(){ updateNextState(); refreshKeyState(); });
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden && currentScreen==="screen-input") refreshPasteDot();
+  });
+  window.addEventListener("focus", function(){
+    if(currentScreen==="screen-input") refreshPasteDot();
+  });
 
   /* v1.0.7: default country code is now 234 (was 62). One-time
      migration — a stored "62" was the OLD default, not a deliberate
@@ -1208,7 +1629,29 @@
   }
   applyCustom();
   refreshKeyState();
+  updateMenuBadges();
   show("screen-input");
+  updateNextState();
+  /* Home must paint instantly — no loads, no network on home load.
+     The clipboard check runs AFTER first paint, async. */
+  requestAnimationFrame(function(){
+    setTimeout(function(){ refreshPasteDot(); }, 0);
+  });
+  /* Onboarding (v1.0.8): one universal splash, same gene as the app.
+     Shows ~1.2s, then fades + slides into home with the iOS ease;
+     tap anywhere skips it instantly. Home is already painted behind
+     it, so it never blocks anything and never shows a spinner. */
+  var onboardingTimer = null;
+  function hideOnboarding(instant){
+    var ob = $("onboarding");
+    if(!ob || ob.classList.contains("hidden")) return;
+    if(onboardingTimer){ clearTimeout(onboardingTimer); onboardingTimer = null; }
+    if(instant || reducedMotion){ ob.classList.add("hidden"); return; }
+    ob.classList.add("closing");
+    setTimeout(function(){ ob.classList.add("hidden"); ob.classList.remove("closing"); }, 320);
+  }
+  $("onboarding").addEventListener("click", function(){ hideOnboarding(true); });
+  onboardingTimer = setTimeout(function(){ hideOnboarding(false); }, 1200);
 })();
 </script>
 </body>

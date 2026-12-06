@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#060113">
+    android:background="#060614">
 
     <!-- Ghost UI: local web page, full screen. -->
     <WebView
@@ -10,12 +10,20 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Splash: covers everything until the first page loads. -->
+    <!-- Splash / onboarding curtain (v1.0.8): ONE look from the moment
+         the app opens — same background (#060614), same diamond spiral,
+         same serif caps as the web UI, same texts (the user's own custom
+         header/footer when set, read from SharedPreferences in
+         MainActivity). No spinner, no sans font, nothing that looks
+         different from the rest of the app. It only covers the WebView
+         until the first page paints; the web onboarding overlay — same
+         gene, with the halftone dots and scanlines — takes over from
+         there, so there is no visual jump. -->
     <FrameLayout
         android:id="@+id/splash"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#060113">
+        android:background="#060614">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -32,28 +40,29 @@
                 android:src="@drawable/ic_spiral" />
 
             <TextView
+                android:id="@+id/splashTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                android:text="PROJ GHOST"
-                android:textColor="#FFFFFF"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.22" />
+                android:text="BAN BY MRAI"
+                android:textColor="#F4F1FA"
+                android:textSize="18sp"
+                android:fontFamily="serif"
+                android:letterSpacing="0.30" />
 
             <TextView
+                android:id="@+id/splashSub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="check the number — by Mrai"
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:paddingStart="32dp"
+                android:paddingEnd="32dp"
+                android:text="REVENGE CAN BE DELAYED BUT CAN'T BE FORGOTTEN — MRAI"
                 android:textColor="#CFC8DE"
-                android:textSize="14sp" />
-
-            <ProgressBar
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:layout_gravity="center" />
+                android:textSize="11sp"
+                android:fontFamily="serif"
+                android:letterSpacing="0.18" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

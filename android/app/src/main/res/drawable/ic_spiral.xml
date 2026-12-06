@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Diamond spiral (v1.0.8): the same labyrinth as the web UI logo —
+     thick white strokes winding inward inside a diamond frame.
+     The old round-spiral asset is gone; splash, launcher and web logo
+     are one and the same mark now. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="96dp" android:height="96dp"
     android:viewportWidth="100" android:viewportHeight="100">
-    <path android:fillColor="#00000000" android:strokeColor="#F4F1FA" android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:pathData="M50,12 C70,12 84,26 84,46 C84,66 68,82 48,82 C28,82 14,66 14,46 C14,28 30,14 48,14 C64,14 76,26 76,42 C76,56 64,68 50,68 C38,68 28,58 28,46 C28,36 36,28 46,28 C54,28 60,34 60,42 C60,48 55,53 49,53 C44,53 40,49 40,44"/>
-    <path android:fillColor="#00000000" android:strokeColor="#F4F1FA" android:strokeWidth="3"
-        android:strokeLineCap="round"
-        android:pathData="M50,6 L86,12 L94,48 L88,88 L50,96 L12,88 L6,48 L14,12 Z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#F4F1FA" android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M50,6 L94,50 L50,94 L6,50 L50,18 L82,50 L50,82 L18,50 L50,30 L70,50 L50,70 L30,50 L50,42 L58,50 L50,58 L46,50"/>
 </vector>
